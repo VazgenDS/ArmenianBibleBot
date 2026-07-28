@@ -1,0 +1,28 @@
+# Virtual environment
+.venv/
+
+# Secret environment variables
+.env
+
+# Python cache
+__pycache__/
+*.py[cod]
+
+# SQLite temporary files
+*.db-journal
+*.db-shm
+*.db-wal
+
+# Logs
+logs/
+*.log
+
+# VS Code
+.vscode/
+
+# Operating system files
+.DS_Store
+Thumbs.db
+
+# Temporary test files
+chapter.html

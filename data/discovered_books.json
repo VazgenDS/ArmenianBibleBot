@@ -1,0 +1,671 @@
+[
+  {
+    "book_id": 1,
+    "possible_names": [
+      "ԾՆՆԴՈՑ"
+    ],
+    "chapters_found": [
+      1
+    ],
+    "maximum_chapter_found": 1
+  },
+  {
+    "book_id": 2,
+    "possible_names": [
+      "ԵԼԻՑ"
+    ],
+    "chapters_found": [
+      1
+    ],
+    "maximum_chapter_found": 1
+  },
+  {
+    "book_id": 3,
+    "possible_names": [
+      "ՂԵՒՏԱՑՈՑ"
+    ],
+    "chapters_found": [
+      1
+    ],
+    "maximum_chapter_found": 1
+  },
+  {
+    "book_id": 4,
+    "possible_names": [
+      "ԹՎՈՑ"
+    ],
+    "chapters_found": [
+      1
+    ],
+    "maximum_chapter_found": 1
+  },
+  {
+    "book_id": 5,
+    "possible_names": [
+      "ԵՐԿՐՈՐԴ ՕՐԻՆԱՑ"
+    ],
+    "chapters_found": [
+      1
+    ],
+    "maximum_chapter_found": 1
+  },
+  {
+    "book_id": 6,
+    "possible_names": [
+      "ՀԵՍՈՒ"
+    ],
+    "chapters_found": [
+      1
+    ],
+    "maximum_chapter_found": 1
+  },
+  {
+    "book_id": 7,
+    "possible_names": [
+      "ԴԱՏԱՎՈՐԱՑ"
+    ],
+    "chapters_found": [
+      1
+    ],
+    "maximum_chapter_found": 1
+  },
+  {
+    "book_id": 8,
+    "possible_names": [
+      "ՀՌՈՒԹ"
+    ],
+    "chapters_found": [
+      1
+    ],
+    "maximum_chapter_found": 1
+  },
+  {
+    "book_id": 9,
+    "possible_names": [
+      "Ա ԹԱԳԱՎՈՐԱՑ"
+    ],
+    "chapters_found": [
+      1
+    ],
+    "maximum_chapter_found": 1
+  },
+  {
+    "book_id": 10,
+    "possible_names": [
+      "Բ ԹԱԳԱՎՈՐԱՑ"
+    ],
+    "chapters_found": [
+      1
+    ],
+    "maximum_chapter_found": 1
+  },
+  {
+    "book_id": 11,
+    "possible_names": [
+      "Գ ԹԱԳԱՎՈՐԱՑ"
+    ],
+    "chapters_found": [
+      1
+    ],
+    "maximum_chapter_found": 1
+  },
+  {
+    "book_id": 12,
+    "possible_names": [
+      "Դ ԹԱԳԱՎՈՐԱՑ"
+    ],
+    "chapters_found": [
+      1
+    ],
+    "maximum_chapter_found": 1
+  },
+  {
+    "book_id": 13,
+    "possible_names": [
+      "Ա ՄՆԱՑՈՐԴԱՑ"
+    ],
+    "chapters_found": [
+      1
+    ],
+    "maximum_chapter_found": 1
+  },
+  {
+    "book_id": 14,
+    "possible_names": [
+      "Բ ՄՆԱՑՈՐԴԱՑ"
+    ],
+    "chapters_found": [
+      1
+    ],
+    "maximum_chapter_found": 1
+  },
+  {
+    "book_id": 15,
+    "possible_names": [
+      "ԵԶՐԱՍ"
+    ],
+    "chapters_found": [
+      1
+    ],
+    "maximum_chapter_found": 1
+  },
+  {
+    "book_id": 16,
+    "possible_names": [
+      "ՆԵԵՄԻԱ"
+    ],
+    "chapters_found": [
+      1
+    ],
+    "maximum_chapter_found": 1
+  },
+  {
+    "book_id": 17,
+    "possible_names": [
+      "ԵՍԹԵՐ"
+    ],
+    "chapters_found": [
+      1
+    ],
+    "maximum_chapter_found": 1
+  },
+  {
+    "book_id": 18,
+    "possible_names": [
+      "ՅՈԲ"
+    ],
+    "chapters_found": [
+      1
+    ],
+    "maximum_chapter_found": 1
+  },
+  {
+    "book_id": 19,
+    "possible_names": [
+      "ՍԱՂՄՈՍ"
+    ],
+    "chapters_found": [
+      1
+    ],
+    "maximum_chapter_found": 1
+  },
+  {
+    "book_id": 20,
+    "possible_names": [
+      "ԱՌԱԿԱՑ"
+    ],
+    "chapters_found": [
+      1
+    ],
+    "maximum_chapter_found": 1
+  },
+  {
+    "book_id": 21,
+    "possible_names": [
+      "ԺՈՂՈՎՈՂ"
+    ],
+    "chapters_found": [
+      1
+    ],
+    "maximum_chapter_found": 1
+  },
+  {
+    "book_id": 22,
+    "possible_names": [
+      "ԵՐԳ ԵՐԳՈՑ"
+    ],
+    "chapters_found": [
+      1
+    ],
+    "maximum_chapter_found": 1
+  },
+  {
+    "book_id": 23,
+    "possible_names": [
+      "ԵՍԱՅԻԱ"
+    ],
+    "chapters_found": [
+      1
+    ],
+    "maximum_chapter_found": 1
+  },
+  {
+    "book_id": 24,
+    "possible_names": [
+      "ԵՐԵՄԻԱ"
+    ],
+    "chapters_found": [
+      1
+    ],
+    "maximum_chapter_found": 1
+  },
+  {
+    "book_id": 25,
+    "possible_names": [
+      "ՈՂԲ ԵՐԵՄԻԱՅԻ"
+    ],
+    "chapters_found": [
+      1
+    ],
+    "maximum_chapter_found": 1
+  },
+  {
+    "book_id": 26,
+    "possible_names": [
+      "ԵԶԵԿԻԵԼ"
+    ],
+    "chapters_found": [
+      1
+    ],
+    "maximum_chapter_found": 1
+  },
+  {
+    "book_id": 27,
+    "possible_names": [
+      "ԴԱՆԻԵԼ"
+    ],
+    "chapters_found": [
+      1
+    ],
+    "maximum_chapter_found": 1
+  },
+  {
+    "book_id": 28,
+    "possible_names": [
+      "ՈՎՍԵ"
+    ],
+    "chapters_found": [
+      1
+    ],
+    "maximum_chapter_found": 1
+  },
+  {
+    "book_id": 29,
+    "possible_names": [
+      "ՀՈՎԵԼ"
+    ],
+    "chapters_found": [
+      1
+    ],
+    "maximum_chapter_found": 1
+  },
+  {
+    "book_id": 30,
+    "possible_names": [
+      "ԱՄՈՎՍ"
+    ],
+    "chapters_found": [
+      1
+    ],
+    "maximum_chapter_found": 1
+  },
+  {
+    "book_id": 31,
+    "possible_names": [
+      "ԱԲԴԻԱ"
+    ],
+    "chapters_found": [
+      1
+    ],
+    "maximum_chapter_found": 1
+  },
+  {
+    "book_id": 32,
+    "possible_names": [
+      "ՀՈՎՆԱՆ"
+    ],
+    "chapters_found": [
+      1
+    ],
+    "maximum_chapter_found": 1
+  },
+  {
+    "book_id": 33,
+    "possible_names": [
+      "ՄԻՔԻԱ"
+    ],
+    "chapters_found": [
+      1
+    ],
+    "maximum_chapter_found": 1
+  },
+  {
+    "book_id": 34,
+    "possible_names": [
+      "ՆԱՈՒՄ"
+    ],
+    "chapters_found": [
+      1
+    ],
+    "maximum_chapter_found": 1
+  },
+  {
+    "book_id": 35,
+    "possible_names": [
+      "ԱՄԲԱԿՈՒՄ"
+    ],
+    "chapters_found": [
+      1
+    ],
+    "maximum_chapter_found": 1
+  },
+  {
+    "book_id": 36,
+    "possible_names": [
+      "ՍՈՓՈՆԻԱ"
+    ],
+    "chapters_found": [
+      1
+    ],
+    "maximum_chapter_found": 1
+  },
+  {
+    "book_id": 37,
+    "possible_names": [
+      "ԱՆԳԵ"
+    ],
+    "chapters_found": [
+      1
+    ],
+    "maximum_chapter_found": 1
+  },
+  {
+    "book_id": 38,
+    "possible_names": [
+      "ԶԱՔԱՐԻԱ"
+    ],
+    "chapters_found": [
+      1
+    ],
+    "maximum_chapter_found": 1
+  },
+  {
+    "book_id": 39,
+    "possible_names": [
+      "ՄԱՂԱՔԻԱ"
+    ],
+    "chapters_found": [
+      1
+    ],
+    "maximum_chapter_found": 1
+  },
+  {
+    "book_id": 40,
+    "possible_names": [
+      "ՄԱՏԹԵՈՍ"
+    ],
+    "chapters_found": [
+      1
+    ],
+    "maximum_chapter_found": 1
+  },
+  {
+    "book_id": 41,
+    "possible_names": [
+      "ՄԱՐԿՈՍ"
+    ],
+    "chapters_found": [
+      1
+    ],
+    "maximum_chapter_found": 1
+  },
+  {
+    "book_id": 42,
+    "possible_names": [
+      "ՂՈՒԿԱՍ"
+    ],
+    "chapters_found": [
+      1
+    ],
+    "maximum_chapter_found": 1
+  },
+  {
+    "book_id": 43,
+    "possible_names": [
+      "ՀՈՎՀԱՆՆԵՍ",
+      "Հաջորդը",
+      "Նախորդը"
+    ],
+    "chapters_found": [
+      1,
+      2,
+      4,
+      5,
+      6,
+      7,
+      20,
+      21
+    ],
+    "maximum_chapter_found": 21
+  },
+  {
+    "book_id": 44,
+    "possible_names": [
+      "ԳՈՐԾՔ ԱՌԱՔԵԼՈՑ"
+    ],
+    "chapters_found": [
+      1
+    ],
+    "maximum_chapter_found": 1
+  },
+  {
+    "book_id": 45,
+    "possible_names": [
+      "ՀՌՈՎՄԵԱՑԻՍ"
+    ],
+    "chapters_found": [
+      1
+    ],
+    "maximum_chapter_found": 1
+  },
+  {
+    "book_id": 46,
+    "possible_names": [
+      "Ա ԿՈՐՆԹԱՑԻՍ"
+    ],
+    "chapters_found": [
+      1
+    ],
+    "maximum_chapter_found": 1
+  },
+  {
+    "book_id": 47,
+    "possible_names": [
+      "Բ ԿՈՐՆԹԱՑԻՍ"
+    ],
+    "chapters_found": [
+      1
+    ],
+    "maximum_chapter_found": 1
+  },
+  {
+    "book_id": 48,
+    "possible_names": [
+      "ԳԱՂԱՏԱՑԻՍ"
+    ],
+    "chapters_found": [
+      1
+    ],
+    "maximum_chapter_found": 1
+  },
+  {
+    "book_id": 49,
+    "possible_names": [
+      "ԵՓԵՍԱՑԻՍ"
+    ],
+    "chapters_found": [
+      1
+    ],
+    "maximum_chapter_found": 1
+  },
+  {
+    "book_id": 50,
+    "possible_names": [
+      "ՓԻԼԻՊՊԵՑԻՍ"
+    ],
+    "chapters_found": [
+      1
+    ],
+    "maximum_chapter_found": 1
+  },
+  {
+    "book_id": 51,
+    "possible_names": [
+      "ԿՈՂՈՍԱՑԻՍ"
+    ],
+    "chapters_found": [
+      1
+    ],
+    "maximum_chapter_found": 1
+  },
+  {
+    "book_id": 52,
+    "possible_names": [
+      "Ա ԹԵՍԱՂՈՆԻԿԵՑԻՍ"
+    ],
+    "chapters_found": [
+      1
+    ],
+    "maximum_chapter_found": 1
+  },
+  {
+    "book_id": 53,
+    "possible_names": [
+      "Բ ԹԵՍԱՂՈՆԻԿԵՑԻՍ"
+    ],
+    "chapters_found": [
+      1
+    ],
+    "maximum_chapter_found": 1
+  },
+  {
+    "book_id": 54,
+    "possible_names": [
+      "Ա ՏԻՄՈԹԵՈՍ"
+    ],
+    "chapters_found": [
+      1
+    ],
+    "maximum_chapter_found": 1
+  },
+  {
+    "book_id": 55,
+    "possible_names": [
+      "Բ ՏԻՄՈԹԵՈՍ"
+    ],
+    "chapters_found": [
+      1
+    ],
+    "maximum_chapter_found": 1
+  },
+  {
+    "book_id": 56,
+    "possible_names": [
+      "ՏԻՏՈՍ"
+    ],
+    "chapters_found": [
+      1
+    ],
+    "maximum_chapter_found": 1
+  },
+  {
+    "book_id": 57,
+    "possible_names": [
+      "ՓԻԼԷՄՈՆ"
+    ],
+    "chapters_found": [
+      1
+    ],
+    "maximum_chapter_found": 1
+  },
+  {
+    "book_id": 58,
+    "possible_names": [
+      "ԵԲՐԱՅԵՑԻՍ"
+    ],
+    "chapters_found": [
+      1
+    ],
+    "maximum_chapter_found": 1
+  },
+  {
+    "book_id": 59,
+    "possible_names": [
+      "ՀԱԿՈԲՈՍ"
+    ],
+    "chapters_found": [
+      1
+    ],
+    "maximum_chapter_found": 1
+  },
+  {
+    "book_id": 60,
+    "possible_names": [
+      "Ա ՊԵՏՐՈՍ"
+    ],
+    "chapters_found": [
+      1
+    ],
+    "maximum_chapter_found": 1
+  },
+  {
+    "book_id": 61,
+    "possible_names": [
+      "Բ ՊԵՏՐՈՍ"
+    ],
+    "chapters_found": [
+      1
+    ],
+    "maximum_chapter_found": 1
+  },
+  {
+    "book_id": 62,
+    "possible_names": [
+      "Ա ՀՈՎՀԱՆՆԵՍ"
+    ],
+    "chapters_found": [
+      1
+    ],
+    "maximum_chapter_found": 1
+  },
+  {
+    "book_id": 63,
+    "possible_names": [
+      "Բ ՀՈՎՀԱՆՆԵՍ"
+    ],
+    "chapters_found": [
+      1
+    ],
+    "maximum_chapter_found": 1
+  },
+  {
+    "book_id": 64,
+    "possible_names": [
+      "Գ ՀՈՎՀԱՆՆԵՍ"
+    ],
+    "chapters_found": [
+      1
+    ],
+    "maximum_chapter_found": 1
+  },
+  {
+    "book_id": 65,
+    "possible_names": [
+      "ՀՈՒԴԱ"
+    ],
+    "chapters_found": [
+      1
+    ],
+    "maximum_chapter_found": 1
+  },
+  {
+    "book_id": 66,
+    "possible_names": [
+      "ՀԱՅՏՆՈՒԹՅՈՒՆ"
+    ],
+    "chapters_found": [
+      1
+    ],
+    "maximum_chapter_found": 1
+  }
+]
