@@ -26,3 +26,9 @@ Thumbs.db
 
 # Temporary test files
 chapter.html
+# Generated data
+data/*.db
+data/*.json
+
+# Temporary files
+chapter.html
