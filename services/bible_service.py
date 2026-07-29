@@ -99,3 +99,28 @@ class BibleService:
             book_id=book_id,
             chapter=chapter,
         )
+    def search_verses(
+        self,
+        query: str,
+        limit: int = 20,
+    ) -> list[dict]:
+        cleaned_query = query.strip()
+
+        if not cleaned_query:
+            return []
+
+        rows = self.repository.search_verses(
+            query=cleaned_query,
+            limit=limit,
+        )
+
+        return [
+            {
+                "book_id": row["book_id"],
+                "book_name": row["book_name"],
+                "chapter": row["chapter"],
+                "verse": row["verse"],
+                "text": row["text"],
+            }
+            for row in rows
+        ]

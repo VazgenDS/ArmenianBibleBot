@@ -3,9 +3,11 @@ from aiogram import Dispatcher
 from bot.handlers.callbacks import router as callbacks_router
 from bot.handlers.start import router as start_router
 from bot.handlers.verse import router as verse_router
+from bot.handlers.search import router as search_router
 
 
 def register_handlers(dispatcher: Dispatcher) -> None:
     dispatcher.include_router(start_router)
     dispatcher.include_router(callbacks_router)
+    dispatcher.include_router(search_router)
     dispatcher.include_router(verse_router)

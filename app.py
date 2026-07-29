@@ -6,6 +6,7 @@ from bot.handlers import register_handlers
 from config import load_config
 
 
+
 async def main() -> None:
     config = load_config()
 

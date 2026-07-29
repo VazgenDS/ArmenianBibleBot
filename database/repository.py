@@ -205,3 +205,31 @@ class BibleRepository:
                 ).fetchone()
 
             return result is not None
+    def search_verses(
+        self,
+        query: str,
+        limit: int = 20,
+    ) -> list[sqlite3.Row]:
+        search_pattern = f"%{query.strip()}%"
+
+        with self._get_connection() as connection:
+            results = connection.execute(
+                """
+                SELECT
+                    book_id,
+                    book_name,
+                    chapter,
+                    verse,
+                    text
+                FROM verses
+                WHERE text LIKE ?
+                ORDER BY book_id, chapter, verse
+                LIMIT ?
+                """,
+                (
+                    search_pattern,
+                    limit,
+                ),
+            ).fetchall()
+
+        return results
