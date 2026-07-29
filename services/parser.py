@@ -1,34 +1,81 @@
-from bs4 import BeautifulSoup
+import re
+from dataclasses import dataclass
 
 
-def parse_chapter(html: str) -> dict[int, str]:
-    soup = BeautifulSoup(html, "html.parser")
+@dataclass
+class SingleVerseRequest:
+    book_name: str
+    chapter: int
+    verse: int
 
-    verses = {}
 
-    verse_spans = soup.find_all("span", class_="verse_num")
+@dataclass
+class VerseRangeRequest:
+    book_name: str
+    chapter: int
+    start_verse: int
+    end_verse: int
 
-    for verse_span in verse_spans:
-        verse_number_text = verse_span.get_text(strip=True)
 
-        if not verse_number_text.isdigit():
-            continue
+@dataclass
+class ChapterRequest:
+    book_name: str
+    chapter: int
 
-        verse_number = int(verse_number_text)
 
-        verse_container = verse_span.find_parent("li")
+VERSE_RANGE_PATTERN = re.compile(
+    r"^\s*(?P<book_name>[^\d:։]+?)\s+"
+    r"(?P<chapter>\d+)\s*[:։]\s*"
+    r"(?P<start_verse>\d+)\s*[-–—]\s*"
+    r"(?P<end_verse>\d+)\s*$"
+)
 
-        if verse_container is None:
-            continue
+SINGLE_VERSE_PATTERN = re.compile(
+    r"^\s*(?P<book_name>[^\d:։]+?)\s+"
+    r"(?P<chapter>\d+)\s*[:։]\s*"
+    r"(?P<verse>\d+)\s*$"
+)
 
-        full_text = verse_container.get_text(" ", strip=True)
+CHAPTER_PATTERN = re.compile(
+    r"^\s*(?P<book_name>[^\d:։]+?)\s+"
+    r"(?P<chapter>\d+)\s*$"
+)
 
-        if full_text.startswith(verse_number_text):
-            verse_text = full_text[len(verse_number_text):].strip()
-        else:
-            verse_text = full_text
 
-        if verse_text:
-            verses[verse_number] = verse_text
+def parse_verse_range(text: str) -> VerseRangeRequest | None:
+    match = VERSE_RANGE_PATTERN.match(text)
 
-    return verses
+    if match is None:
+        return None
+
+    return VerseRangeRequest(
+        book_name=match.group("book_name").strip(),
+        chapter=int(match.group("chapter")),
+        start_verse=int(match.group("start_verse")),
+        end_verse=int(match.group("end_verse")),
+    )
+
+
+def parse_single_verse(text: str) -> SingleVerseRequest | None:
+    match = SINGLE_VERSE_PATTERN.match(text)
+
+    if match is None:
+        return None
+
+    return SingleVerseRequest(
+        book_name=match.group("book_name").strip(),
+        chapter=int(match.group("chapter")),
+        verse=int(match.group("verse")),
+    )
+
+
+def parse_chapter(text: str) -> ChapterRequest | None:
+    match = CHAPTER_PATTERN.match(text)
+
+    if match is None:
+        return None
+
+    return ChapterRequest(
+        book_name=match.group("book_name").strip(),
+        chapter=int(match.group("chapter")),
+    )
