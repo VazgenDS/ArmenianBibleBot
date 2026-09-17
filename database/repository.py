@@ -1,5 +1,94 @@
 import sqlite3
 from pathlib import Path
+import re
+import simplemma
+from functools import lru_cache
+
+STOP_WORDS = {
+    "է",
+    "եմ",
+    "ես",
+    "ենք",
+    "եք",
+    "են",
+    "էի",
+    "էիր",
+    "էր",
+    "էինք",
+    "էիք",
+    "էին",
+    "և",
+    "ու",
+    "որ",
+    "թե",
+    "եթե",
+    "բայց",
+    "իսկ",
+    "էլ",
+}
+
+
+def tokenize(text: str) -> list[str]:
+    return re.findall(
+        r"[^\W\d_]+",
+        text.lower(),
+        flags=re.UNICODE,
+    )
+
+
+def normalize_for_search(word: str) -> str:
+    word = word.lower()
+
+    # եւ → և
+    word = word.replace("եւ", "և")
+
+    # Դասական երկհնչյուններ → նոր ուղղագրություն
+    word = word.replace("ոյ", "ույ")
+    word = word.replace("եա", "յա")
+    word = word.replace("իւ", "յու")
+    word = word.replace("եօ", "յո")
+
+    # Յիսուս → Հիսուս, Յովհաննէս → Հովհաննես
+    if word.startswith("յ") and len(word) > 1:
+        word = "հ" + word[1:]
+
+    # Աստուած → Աստված
+    # նուէր → նվեր
+    word = re.sub(
+        r"ու(?=[աեէիոօ])",
+        "վ",
+        word,
+    )
+
+    # հաւատ → հավատ
+    # աւետարան → ավետարան
+    word = re.sub(
+        r"(?<=[աեի])ւ",
+        "վ",
+        word,
+    )
+
+    # սէր → սեր
+    # մէջ → մեջ
+    if len(word) > 1:
+        word = word[0] + word[1:].replace("է", "ե")
+
+    # աղօթք → աղոթք
+    # մօտ → մոտ
+    if len(word) > 1:
+        word = word[0] + word[1:].replace("օ", "ո")
+
+    return word
+
+
+@lru_cache(maxsize=50000)
+def get_lemma(word: str) -> str:
+    normalized_word = normalize_for_search(word)
+
+    return simplemma.lemmatize(
+        normalized_word,
+        lang="hy",
+    )
 
 
 class BibleRepository:
@@ -205,15 +294,30 @@ class BibleRepository:
                 ).fetchone()
 
             return result is not None
+    
     def search_verses(
         self,
         query: str,
         limit: int = 20,
+        offset: int = 0,
     ) -> list[sqlite3.Row]:
-        search_pattern = f"%{query.strip()}%"
+
+        query_words = [
+            word
+            for word in tokenize(query)
+            if normalize_for_search(word) not in STOP_WORDS
+        ]
+        
+        if not query_words:
+            return []
+
+        query_lemmas = {
+            get_lemma(word)
+            for word in query_words
+        }
 
         with self._get_connection() as connection:
-            results = connection.execute(
+            rows = connection.execute(
                 """
                 SELECT
                     book_id,
@@ -222,14 +326,33 @@ class BibleRepository:
                     verse,
                     text
                 FROM verses
-                WHERE text LIKE ?
                 ORDER BY book_id, chapter, verse
-                LIMIT ?
-                """,
-                (
-                    search_pattern,
-                    limit,
-                ),
+                """
             ).fetchall()
 
+        results = []
+        matched_count = 0
+
+        for row in rows:
+            verse_words = tokenize(row["text"])
+
+            verse_lemmas = {
+                get_lemma(word)
+                for word in verse_words
+            }
+
+            # Բոլոր որոնված բառերը պետք է լինեն նույն համարում
+            if not query_lemmas.issubset(verse_lemmas):
+                continue
+
+            if matched_count >= offset:
+                results.append(row)
+
+                if len(results) >= limit:
+                    break
+
+            matched_count += 1
+
         return results
+        
+        

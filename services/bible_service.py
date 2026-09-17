@@ -100,27 +100,13 @@ class BibleService:
             chapter=chapter,
         )
     def search_verses(
-        self,
-        query: str,
-        limit: int = 20,
-    ) -> list[dict]:
-        cleaned_query = query.strip()
-
-        if not cleaned_query:
-            return []
-
-        rows = self.repository.search_verses(
-            query=cleaned_query,
+    self,
+    query: str,
+    limit: int = 20,
+    offset: int = 0,
+) -> list[dict]:
+        return self.repository.search_verses(
+            query=query,
             limit=limit,
+            offset=offset,
         )
-
-        return [
-            {
-                "book_id": row["book_id"],
-                "book_name": row["book_name"],
-                "chapter": row["chapter"],
-                "verse": row["verse"],
-                "text": row["text"],
-            }
-            for row in rows
-        ]

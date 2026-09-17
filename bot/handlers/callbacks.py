@@ -310,3 +310,55 @@ async def return_to_verse(callback: CallbackQuery) -> None:
         return
 
     await callback.answer()
+
+@router.callback_query(F.data.startswith("search_verse:"))
+async def show_search_verse(callback: CallbackQuery) -> None:
+        if callback.data is None:
+            return
+
+        _, book_id_text, chapter_text, verse_text = callback.data.split(":")
+
+        book_id = int(book_id_text)
+        chapter = int(chapter_text)
+        verse = int(verse_text)
+
+        bible_service = create_bible_service()
+        book_name = BOOK_ID_TO_NAME.get(book_id)
+
+        if book_name is None:
+            await callback.answer(
+                "Գիրքը չգտա։",
+                show_alert=True,
+            )
+            return
+
+        verse_content = bible_service.get_verse_text(
+            book_name=book_name,
+            chapter=chapter,
+            verse=verse,
+        )
+
+        if verse_content is None:
+            await callback.answer(
+                "Համարը չգտա։",
+                show_alert=True,
+            )
+            return
+
+        display_book_name = get_display_book_name(book_id)
+
+        if callback.message is not None:
+            await callback.message.answer(
+                text=(
+                    f"📖 {display_book_name} "
+                    f"{chapter}:{verse}\n\n"
+                    f"{verse_content}"
+                ),
+                reply_markup=verse_keyboard(
+                    book_id=book_id,
+                    chapter=chapter,
+                    verse=verse,
+                ),
+            )
+
+        await callback.answer()
