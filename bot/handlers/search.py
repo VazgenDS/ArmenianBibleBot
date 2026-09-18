@@ -1,11 +1,13 @@
 from aiogram import F, Router
 from aiogram.filters import Command
+from aiogram.fsm.context import FSMContext
 from aiogram.types import CallbackQuery, Message
 
 from config import load_config
 from database.repository import BibleRepository
 from services.bible_service import BibleService
 from bot.keyboards.verse_keyboard import search_results_keyboard
+from bot.states import SearchState
 
 
 router = Router()
@@ -17,6 +19,42 @@ def create_bible_service() -> BibleService:
     repository = BibleRepository(config.database_path)
 
     return BibleService(repository)
+
+async def send_search_results(
+    message: Message,
+    query: str,
+) -> None:
+    bible_service = create_bible_service()
+
+    page_size = 20
+
+    all_results = bible_service.search_verses(
+        query=query,
+        limit=page_size + 1,
+        offset=0,
+    )
+
+    has_more = len(all_results) > page_size
+    results = all_results[:page_size]
+
+    if not results:
+        await message.answer(
+            f"🔍 «{query}» որոնմամբ ոչինչ չգտնվեց։"
+        )
+        return
+
+    await message.answer(
+        text=(
+            f"🔍 Որոնում՝ «{query}»\n"
+            f"Ցուցադրվում են արդյունքները "
+            f"1–{len(results)}։"
+        ),
+        reply_markup=search_results_keyboard(
+            results=results,
+            offset=0,
+            has_more=has_more,
+        ),
+    )
 
 
 @router.message(Command("search"))
@@ -36,36 +74,43 @@ async def search_bible(message: Message) -> None:
 
     query = parts[1].strip()
 
-    bible_service = create_bible_service()
-
-    page_size = 20
-
-    all_results = bible_service.search_verses(
+    await send_search_results(
+        message=message,
         query=query,
-        limit=page_size + 1,
-        offset=0,
     )
 
-    has_more = len(all_results) > page_size
-    results = all_results[:page_size]
+@router.message(Command("cancel"))
+async def cancel_search(
+    message: Message,
+    state: FSMContext,
+) -> None:
+    await state.clear()
 
-    if not results:
+    await message.answer(
+        "❌ Որոնումը չեղարկվեց։"
+    )
+
+
+@router.message(SearchState.waiting_for_query)
+async def search_from_menu(
+    message: Message,
+    state: FSMContext,
+) -> None:
+    if not message.text:
         await message.answer(
-            f"🔍 «{query}» բառով ոչինչ չգտնվեց։"
+            "Գրիր որոնման բառը։"
         )
         return
 
-    await message.answer(
-    text=(
-        f"🔍 Որոնում՝ «{query}»\n"
-        f"Ցուցադրվում են արդյունքները 1–{len(results)}։"
-    ),
-    reply_markup=search_results_keyboard(
-        results=results,
-        offset=0,
-        has_more=has_more,
-    ),
-)
+    query = message.text.strip()
+
+    await state.clear()
+
+    await send_search_results(
+        message=message,
+        query=query,
+    )    
+    
 def extract_search_query(text: str | None) -> str | None:
     if not text:
         return None
@@ -80,6 +125,7 @@ def extract_search_query(text: str | None) -> str | None:
         return None
 
     return text[start_index + 1:end_index].strip()    
+
 @router.callback_query(F.data.startswith("search_page:"))
 async def show_search_page(callback: CallbackQuery) -> None:
     if callback.data is None:

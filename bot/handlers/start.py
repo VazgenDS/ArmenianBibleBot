@@ -1,9 +1,29 @@
-from aiogram import Router
+from aiogram import F, Router
 from aiogram.filters import CommandStart
-from aiogram.types import Message
+from aiogram.types import CallbackQuery, Message
+
+from config import load_config
+from database.repository import BibleRepository
+from services.bible_service import BibleService
+
+from bot.keyboards.main_menu import main_menu_keyboard
+from bot.keyboards.verse_keyboard import search_results_keyboard
+
+from aiogram.fsm.context import FSMContext
+from bot.states import SearchState
 
 
 router = Router()
+
+
+def create_bible_service() -> BibleService:
+    config = load_config()
+
+    repository = BibleRepository(
+        database_path=config.database_path,
+    )
+
+    return BibleService(repository=repository)
 
 
 @router.message(CommandStart())
@@ -12,90 +32,133 @@ async def start_handler(message: Message) -> None:
         """
 📖 <b>Բարի գալուստ Հայերեն Աստվածաշնչի բոտ</b> 👋
 
-Այս բոտի միջոցով կարող ես արագ կարդալ, գտնել և ուսումնասիրել Աստվածաշնչի համարներն ու գլուխները՝ անմիջապես Telegram-ում։
+Այս բոտի միջոցով կարող ես կարդալ, որոնել և ուսումնասիրել Աստվածաշունչը անմիջապես Telegram-ում։
 
-<b>📚 Ինչ կարող ես անել</b>
+<b>📚 Հիմնական հնարավորություններ</b>
 
 🔎 <b>Գտնել համար</b>
-Պարզապես գրիր, օրինակ՝
-
 <code>Հովհաննես 3:16</code>
 
-և բոտը կցուցադրի համապատասխան համարը։
-
-Կարող ես գրել նաև համարների միջակայք՝
-
-<code>Հովհաննես 3:16-18</code>
-
-կամ ամբողջ գլուխը՝
-
+📖 <b>Բացել ամբողջ գլուխը</b>
 <code>Հովհաննես 3</code>
 
+📚 <b>Բացել համարների միջակայք</b>
+<code>Հովհաննես 3:16-18</code>
 
-🔍 <b>Որոնում բառերով</b>
-
-Օգտագործիր՝
-
+🔍 <b>Որոնել բառերով</b>
 <code>/search սեր</code>
 
-Բոտը կգտնի այն համարները, որտեղ հանդիպում է տվյալ բառը։
-
 Կարող ես որոնել նաև մի քանի բառով՝
-
 <code>/search սեր հավատ</code>
 
-Այս դեպքում կցուցադրվեն այն համարները, որտեղ հանդիպում են երկու բառերն էլ։
+❤️ <b>Սիրելի համարներ</b>
+Կարող ես պահպանել քեզ համար կարևոր համարները և ցանկացած պահի վերադառնալ դրանց։
 
-Եթե արդյունքները շատ են, կարող ես անցնել հաջորդ արդյունքներին՝ <b>«Ավելին ➡️»</b> կոճակով։
+🧭 Յուրաքանչյուր համարից կարող ես անցնել նախորդ կամ հաջորդ համարին և բացել ամբողջ գլուխը։
 
-
-🧭 <b>Նավիգացիա</b>
-
-Յուրաքանչյուր համարից կարող ես՝
-
-⬅️ անցնել նախորդ համարին  
-📖 բացել ամբողջ գլուխը  
-➡️ անցնել հաջորդ համարին
-
-
-❤️ <b>Սիրելի համարներ</b> — շուտով
-
-Կկարողանաս պահպանել քեզ համար կարևոր համարները և հետո արագ գտնել դրանք մեկ վայրում։
-
-
-📝 <b>Անձնական նշումներ</b> — շուտով
-
-Կկարողանաս Աստվածաշնչի համարների կողքին պահել քո անձնական մտքերը և նշումները։
-
-
-📅 <b>Օրվա համար</b> — շուտով
-
-Բոտը կկարողանա ամեն օր քեզ ուղարկել Աստվածաշնչից ընտրված համար։
-
-
-📚 <b>Ընթերցման պլաններ</b> — շուտով
-
-Կկարողանաս ընտրել ընթերցման ծրագիր և օրեցօր հետևել քո առաջընթացին։
-
-
-📤 <b>Կիսվել համարով</b> — շուտով
-
-Կկարողանաս հեշտությամբ ուղարկել ընտրված համարը ընկերներիդ։
-
+<b>Շուտով</b> ✨
+📝 Անձնական նշումներ
+📅 Օրվա համար
+📚 Ընթերցման պլաններ
+📤 Համարով կիսվել
 
 ━━━━━━━━━━━━━━
 
-💡 <b>Սկսելու համար</b>
-
-Փորձիր հենց հիմա գրել՝
-
-<code>Հովհաննես 3:16</code>
-
-կամ
-
-<code>/search սեր</code>
-
-Բարի ընթերցում 🙏📖
+Ընտրիր ներքևի տարբերակներից մեկը 👇
         """,
         parse_mode="HTML",
+        reply_markup=main_menu_keyboard(),
     )
+
+
+@router.callback_query(F.data == "menu:search")
+async def menu_search(
+    callback: CallbackQuery,
+    state: FSMContext,
+) -> None:
+    await state.set_state(
+        SearchState.waiting_for_query
+    )
+
+    if callback.message is not None:
+        await callback.message.answer(
+            "🔍 <b>Ի՞նչ ես ուզում որոնել։</b>\n\n"
+            "Ուղղակի գրիր բառը կամ բառերը, օրինակ՝\n\n"
+            "<code>սեր</code>\n"
+            "<code>սեր հավատ</code>\n"
+            "<code>Աստված սեր է</code>\n\n"
+            "❌ Չեղարկելու համար գրիր /cancel",
+            parse_mode="HTML",
+        )
+
+    await callback.answer()
+
+
+@router.callback_query(F.data == "menu:favorites")
+async def menu_favorites(callback: CallbackQuery) -> None:
+    if callback.message is None:
+        return
+
+    bible_service = create_bible_service()
+
+    favorites = bible_service.get_favorites(
+        user_id=callback.from_user.id,
+    )
+
+    if not favorites:
+        await callback.message.answer(
+            "❤️ Դեռ սիրելի համարներ չունես։\n\n"
+            "Բացիր որևէ համար և սեղմիր "
+            "«❤️ Պահպանել» կոճակը։"
+        )
+
+        await callback.answer()
+        return
+
+    await callback.message.answer(
+        text=(
+            "❤️ <b>Սիրելի համարներ</b>\n\n"
+            "Ընտրիր համարը՝ բացելու համար։"
+        ),
+        reply_markup=search_results_keyboard(
+            results=favorites,
+        ),
+        parse_mode="HTML",
+    )
+
+    await callback.answer()
+
+
+@router.callback_query(F.data == "menu:help")
+async def menu_help(callback: CallbackQuery) -> None:
+    if callback.message is not None:
+        await callback.message.answer(
+            """
+📖 <b>Ինչպես օգտագործել բոտը</b>
+
+<b>Մեկ համար</b>
+<code>Հովհաննես 3:16</code>
+
+<b>Մի քանի համար</b>
+<code>Հովհաննես 3:16-18</code>
+
+<b>Ամբողջ գլուխ</b>
+<code>Հովհաննես 3</code>
+
+<b>Բառով որոնում</b>
+<code>/search սեր</code>
+
+<b>Մի քանի բառով որոնում</b>
+<code>/search Աստված սեր</code>
+
+❤️ Համարը սիրելիներում պահելու համար բացիր այն և սեղմիր <b>❤️ Պահպանել</b>։
+
+Որոնման համակարգը հասկանում է նաև բառաձևերը և դասական/նոր ուղղագրության տարբերությունները։
+            """,
+            parse_mode="HTML",
+        )
+
+    await callback.answer()
+
+    from bot.states import SearchState
+    from bot.states import SearchState

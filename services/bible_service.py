@@ -99,14 +99,76 @@ class BibleService:
             book_id=book_id,
             chapter=chapter,
         )
+    
     def search_verses(
-    self,
-    query: str,
-    limit: int = 20,
-    offset: int = 0,
-) -> list[dict]:
+        self,
+        query: str,
+        limit: int = 20,
+        offset: int = 0,
+    ) -> list[dict]:
         return self.repository.search_verses(
             query=query,
             limit=limit,
             offset=offset,
         )
+    
+    def add_favorite(
+        self,
+        user_id: int,
+        book_id: int,
+        chapter: int,
+        verse: int,
+    ) -> bool:
+        return self.repository.add_favorite(
+            user_id=user_id,
+            book_id=book_id,
+            chapter=chapter,
+            verse=verse,
+        )
+
+    def remove_favorite(
+        self,
+        user_id: int,
+        book_id: int,
+        chapter: int,
+        verse: int,
+    ) -> bool:
+        return self.repository.remove_favorite(
+            user_id=user_id,
+            book_id=book_id,
+            chapter=chapter,
+            verse=verse,
+        )
+
+    def is_favorite(
+        self,
+        user_id: int,
+        book_id: int,
+        chapter: int,
+        verse: int,
+    ) -> bool:
+        return self.repository.is_favorite(
+            user_id=user_id,
+            book_id=book_id,
+            chapter=chapter,
+            verse=verse,
+        )
+
+    def get_favorites(
+        self,
+        user_id: int,
+    ) -> list[dict]:
+        rows = self.repository.get_favorites(
+            user_id=user_id,
+        )
+
+        return [
+            {
+                "book_id": row["book_id"],
+                "book_name": row["book_name"],
+                "chapter": row["chapter"],
+                "verse": row["verse"],
+                "text": row["text"],
+            }
+            for row in rows
+        ]

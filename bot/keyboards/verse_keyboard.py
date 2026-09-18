@@ -9,6 +9,7 @@ def verse_keyboard(
     book_id: int,
     chapter: int,
     verse: int,
+    is_favorite: bool = False,
 ) -> InlineKeyboardMarkup:
     builder = InlineKeyboardBuilder()
 
@@ -18,8 +19,8 @@ def verse_keyboard(
     )
 
     builder.button(
-    text="📖 Գլուխ",
-    callback_data=f"chapter:{book_id}:{chapter}:{verse}",
+        text="📖 Գլուխ",
+        callback_data=f"chapter:{book_id}:{chapter}:{verse}",
     )
 
     builder.button(
@@ -28,6 +29,19 @@ def verse_keyboard(
     )
 
     builder.adjust(3)
+
+    builder.row(
+        InlineKeyboardButton(
+            text=(
+                "❤️ Պահպանված"
+                if is_favorite
+                else "❤️ Պահպանել"
+            ),
+            callback_data=(
+                f"favorite:{book_id}:{chapter}:{verse}"
+            ),
+        )
+    )
 
     return builder.as_markup()
 

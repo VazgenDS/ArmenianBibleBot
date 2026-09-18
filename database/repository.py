@@ -90,6 +90,16 @@ def get_lemma(word: str) -> str:
         lang="hy",
     )
 
+def build_search_text(text: str) -> str:
+    words = tokenize(text)
+
+    lemmas = [
+        get_lemma(word)
+        for word in words
+    ]
+
+    return " ".join(lemmas)
+
 
 class BibleRepository:
     def __init__(self, database_path: Path) -> None:
@@ -113,6 +123,30 @@ class BibleRepository:
                     verse INTEGER NOT NULL,
                     text TEXT NOT NULL,
                     UNIQUE(book_id, chapter, verse)
+                )
+                """
+            )
+
+            connection.execute(
+                """
+                CREATE TABLE IF NOT EXISTS favorites (
+                    id INTEGER PRIMARY KEY AUTOINCREMENT,
+                    user_id INTEGER NOT NULL,
+                    book_id INTEGER NOT NULL,
+                    chapter INTEGER NOT NULL,
+                    verse INTEGER NOT NULL,
+                    created_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP,
+                    UNIQUE(user_id, book_id, chapter, verse)
+                )
+                """
+            )
+
+            connection.execute(
+                """
+                CREATE VIRTUAL TABLE IF NOT EXISTS verse_search
+                USING fts5(
+                    lemma_text,
+                    tokenize='unicode61'
                 )
                 """
             )
@@ -275,25 +309,25 @@ class BibleRepository:
         return int(result[0])
 
     def chapter_exists(
-            self,
-            book_id: int,
-            chapter: int,
-        ) -> bool:
-            query = """
-                SELECT 1
-                FROM verses
-                WHERE book_id = ?
-                AND chapter = ?
-                LIMIT 1
-            """
+        self,
+        book_id: int,
+        chapter: int,
+    ) -> bool:
+        query = """
+            SELECT 1
+             FROM verses
+             WHERE book_id = ?
+            AND chapter = ?
+            LIMIT 1
+        """
 
-            with self._get_connection() as connection:
-                result = connection.execute(
-                    query,
-                    (book_id, chapter),
-                ).fetchone()
+        with self._get_connection() as connection:
+            result = connection.execute(
+                query,
+                (book_id, chapter),
+            ).fetchone()
 
-            return result is not None
+        return result is not None
     
     def search_verses(
         self,
@@ -307,52 +341,229 @@ class BibleRepository:
             for word in tokenize(query)
             if normalize_for_search(word) not in STOP_WORDS
         ]
-        
+
         if not query_words:
             return []
 
-        query_lemmas = {
-            get_lemma(word)
-            for word in query_words
-        }
+        query_lemmas = list(
+            dict.fromkeys(
+                get_lemma(word)
+                for word in query_words
+            )
+        )
+
+        match_query = " AND ".join(
+            f'"{lemma}"'
+            for lemma in query_lemmas
+        )
 
         with self._get_connection() as connection:
-            rows = connection.execute(
+            results = connection.execute(
                 """
                 SELECT
+                    verses.book_id,
+                    verses.book_name,
+                    verses.chapter,
+                    verses.verse,
+                    verses.text
+                FROM verse_search
+                JOIN verses
+                    ON verses.id = verse_search.rowid
+                WHERE verse_search MATCH ?
+                ORDER BY
+                    verses.book_id,
+                    verses.chapter,
+                    verses.verse
+                LIMIT ?
+                OFFSET ?
+                """,
+                (
+                    match_query,
+                    limit,
+                    offset,
+                ),
+            ).fetchall()
+
+        return results
+    
+    def add_favorite(
+        self,
+        user_id: int,
+        book_id: int,
+        chapter: int,
+        verse: int,
+    ) -> bool:
+        with self._get_connection() as connection:
+            cursor = connection.execute(
+                """
+                INSERT OR IGNORE INTO favorites (
+                    user_id,
                     book_id,
-                    book_name,
+                    chapter,
+                    verse
+                )
+                VALUES (?, ?, ?, ?)
+                """,
+                (
+                    user_id,
+                    book_id,
                     chapter,
                     verse,
+                ),
+            )
+
+            connection.commit()
+
+        return cursor.rowcount > 0
+
+
+    def remove_favorite(
+        self,
+        user_id: int,
+        book_id: int,
+        chapter: int,
+        verse: int,
+    ) -> bool:
+        with self._get_connection() as connection:
+            cursor = connection.execute(
+                """
+                DELETE FROM favorites
+                WHERE user_id = ?
+                AND book_id = ?
+                AND chapter = ?
+                AND verse = ?
+                """,
+                (
+                    user_id,
+                    book_id,
+                    chapter,
+                    verse,
+                ),
+            )
+
+            connection.commit()
+
+        return cursor.rowcount > 0
+
+
+    def is_favorite(
+        self,
+        user_id: int,
+        book_id: int,
+        chapter: int,
+        verse: int,
+    ) -> bool:
+        with self._get_connection() as connection:
+            result = connection.execute(
+                """
+                SELECT 1
+                FROM favorites
+                WHERE user_id = ?
+                AND book_id = ?
+                AND chapter = ?
+                AND verse = ?
+                LIMIT 1
+                """,
+                (
+                    user_id,
+                    book_id,
+                    chapter,
+                    verse,
+                ),
+            ).fetchone()
+
+        return result is not None
+
+
+    def get_favorites(
+        self,
+        user_id: int,
+    ) -> list[sqlite3.Row]:
+        with self._get_connection() as connection:
+            results = connection.execute(
+                """
+                SELECT
+                    verses.book_id,
+                    verses.book_name,
+                    verses.chapter,
+                    verses.verse,
+                    verses.text
+                FROM favorites
+                JOIN verses
+                    ON verses.book_id = favorites.book_id
+                AND verses.chapter = favorites.chapter
+                AND verses.verse = favorites.verse
+                WHERE favorites.user_id = ?
+                ORDER BY favorites.id DESC
+                """,
+                (user_id,),
+            ).fetchall()
+
+            return results
+
+    def rebuild_search_index(self) -> None:
+        with self._get_connection() as connection:
+            verses = connection.execute(
+                """
+                SELECT
+                    id,
                     text
                 FROM verses
-                ORDER BY book_id, chapter, verse
+                ORDER BY id
                 """
             ).fetchall()
 
-        results = []
-        matched_count = 0
+            connection.execute(
+                "DELETE FROM verse_search"
+            )
 
-        for row in rows:
-            verse_words = tokenize(row["text"])
+            search_rows = [
+                (
+                    row["id"],
+                    build_search_text(row["text"]),
+                )
+                for row in verses
+            ]
 
-            verse_lemmas = {
-                get_lemma(word)
-                for word in verse_words
-            }
+            connection.executemany(
+                """
+                INSERT INTO verse_search (
+                    rowid,
+                    lemma_text
+                )
+                VALUES (?, ?)
+                """,
+                search_rows,
+            )
 
-            # Բոլոր որոնված բառերը պետք է լինեն նույն համարում
-            if not query_lemmas.issubset(verse_lemmas):
-                continue
+        connection.commit()   
 
-            if matched_count >= offset:
-                results.append(row)
+    def ensure_search_index(self) -> None:
+        with self._get_connection() as connection:
+            verses_count = connection.execute(
+                """
+                SELECT COUNT(*)
+                FROM verses
+                """
+            ).fetchone()[0]
 
-                if len(results) >= limit:
-                    break
+            index_count = connection.execute(
+                """
+                SELECT COUNT(*)
+                FROM verse_search
+                """
+            ).fetchone()[0]
 
-            matched_count += 1
+        if verses_count != index_count:
+            print("🔎 Search index-ը կառուցվում է...")
 
-        return results
+            self.rebuild_search_index()
+
+            print(
+                f"✅ Search index-ը պատրաստ է։ "
+                f"{verses_count} համար ինդեքսավորվեց։"
+            )         
+
+      
         
         

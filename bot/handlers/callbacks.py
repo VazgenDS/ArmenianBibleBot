@@ -65,6 +65,7 @@ async def edit_verse_message(
     verse: int,
 ) -> bool:
     bible_service = create_bible_service()
+
     book_name = BOOK_ID_TO_NAME.get(book_id)
 
     if book_name is None:
@@ -85,6 +86,13 @@ async def edit_verse_message(
 
     display_book_name = get_display_book_name(book_id)
 
+    is_favorite = bible_service.is_favorite(
+        user_id=callback.from_user.id,
+        book_id=book_id,
+        chapter=chapter,
+        verse=verse,
+    )
+
     if callback.message is not None:
         await callback.message.edit_text(
             text=(
@@ -96,6 +104,7 @@ async def edit_verse_message(
                 book_id=book_id,
                 chapter=chapter,
                 verse=verse,
+                is_favorite=is_favorite,
             ),
         )
 
@@ -103,11 +112,15 @@ async def edit_verse_message(
 
 
 @router.callback_query(F.data.startswith("prev:"))
-async def show_previous_verse(callback: CallbackQuery) -> None:
+async def show_previous_verse(
+    callback: CallbackQuery,
+) -> None:
     if callback.data is None:
         return
 
-    _, book_id_text, chapter_text, verse_text = callback.data.split(":")
+    _, book_id_text, chapter_text, verse_text = (
+        callback.data.split(":")
+    )
 
     book_id = int(book_id_text)
     chapter = int(chapter_text)
@@ -118,6 +131,7 @@ async def show_previous_verse(callback: CallbackQuery) -> None:
     if verse > 1:
         target_chapter = chapter
         target_verse = verse - 1
+
     else:
         previous_chapter = chapter - 1
 
@@ -161,11 +175,15 @@ async def show_previous_verse(callback: CallbackQuery) -> None:
 
 
 @router.callback_query(F.data.startswith("next:"))
-async def show_next_verse(callback: CallbackQuery) -> None:
+async def show_next_verse(
+    callback: CallbackQuery,
+) -> None:
     if callback.data is None:
         return
 
-    _, book_id_text, chapter_text, verse_text = callback.data.split(":")
+    _, book_id_text, chapter_text, verse_text = (
+        callback.data.split(":")
+    )
 
     book_id = int(book_id_text)
     chapter = int(chapter_text)
@@ -216,17 +234,22 @@ async def show_next_verse(callback: CallbackQuery) -> None:
 
 
 @router.callback_query(F.data.startswith("chapter:"))
-async def show_chapter(callback: CallbackQuery) -> None:
+async def show_chapter(
+    callback: CallbackQuery,
+) -> None:
     if callback.data is None:
         return
 
-    _, book_id_text, chapter_text, verse_text = callback.data.split(":")
+    _, book_id_text, chapter_text, verse_text = (
+        callback.data.split(":")
+    )
 
     book_id = int(book_id_text)
     chapter = int(chapter_text)
     verse = int(verse_text)
 
     bible_service = create_bible_service()
+
     book_name = BOOK_ID_TO_NAME.get(book_id)
 
     if book_name is None:
@@ -248,7 +271,9 @@ async def show_chapter(callback: CallbackQuery) -> None:
         )
         return
 
-    display_book_name = get_display_book_name(book_id)
+    display_book_name = get_display_book_name(
+        book_id,
+    )
 
     chapter_lines = [
         f"{item['verse']}. {item['text']}"
@@ -260,7 +285,9 @@ async def show_chapter(callback: CallbackQuery) -> None:
         + "\n\n".join(chapter_lines)
     )
 
-    message_parts = split_message(chapter_text_content)
+    message_parts = split_message(
+        chapter_text_content,
+    )
 
     if callback.message is not None:
         await callback.message.edit_text(
@@ -285,11 +312,15 @@ async def show_chapter(callback: CallbackQuery) -> None:
 
 
 @router.callback_query(F.data.startswith("verse:"))
-async def return_to_verse(callback: CallbackQuery) -> None:
+async def return_to_verse(
+    callback: CallbackQuery,
+) -> None:
     if callback.data is None:
         return
 
-    _, book_id_text, chapter_text, verse_text = callback.data.split(":")
+    _, book_id_text, chapter_text, verse_text = (
+        callback.data.split(":")
+    )
 
     book_id = int(book_id_text)
     chapter = int(chapter_text)
@@ -311,54 +342,141 @@ async def return_to_verse(callback: CallbackQuery) -> None:
 
     await callback.answer()
 
-@router.callback_query(F.data.startswith("search_verse:"))
-async def show_search_verse(callback: CallbackQuery) -> None:
-        if callback.data is None:
-            return
 
-        _, book_id_text, chapter_text, verse_text = callback.data.split(":")
+@router.callback_query(
+    F.data.startswith("search_verse:")
+)
+async def show_search_verse(
+    callback: CallbackQuery,
+) -> None:
+    if callback.data is None:
+        return
 
-        book_id = int(book_id_text)
-        chapter = int(chapter_text)
-        verse = int(verse_text)
+    _, book_id_text, chapter_text, verse_text = (
+        callback.data.split(":")
+    )
 
-        bible_service = create_bible_service()
-        book_name = BOOK_ID_TO_NAME.get(book_id)
+    book_id = int(book_id_text)
+    chapter = int(chapter_text)
+    verse = int(verse_text)
 
-        if book_name is None:
-            await callback.answer(
-                "Գիրքը չգտա։",
-                show_alert=True,
-            )
-            return
+    bible_service = create_bible_service()
 
-        verse_content = bible_service.get_verse_text(
-            book_name=book_name,
+    book_name = BOOK_ID_TO_NAME.get(book_id)
+
+    if book_name is None:
+        await callback.answer(
+            "Գիրքը չգտա։",
+            show_alert=True,
+        )
+        return
+
+    verse_content = bible_service.get_verse_text(
+        book_name=book_name,
+        chapter=chapter,
+        verse=verse,
+    )
+
+    if verse_content is None:
+        await callback.answer(
+            "Համարը չգտա։",
+            show_alert=True,
+        )
+        return
+
+    display_book_name = get_display_book_name(
+        book_id,
+    )
+
+    is_favorite = bible_service.is_favorite(
+        user_id=callback.from_user.id,
+        book_id=book_id,
+        chapter=chapter,
+        verse=verse,
+    )
+
+    if callback.message is not None:
+        await callback.message.answer(
+            text=(
+                f"📖 {display_book_name} "
+                f"{chapter}:{verse}\n\n"
+                f"{verse_content}"
+            ),
+            reply_markup=verse_keyboard(
+                book_id=book_id,
+                chapter=chapter,
+                verse=verse,
+                is_favorite=is_favorite,
+            ),
+        )
+
+    await callback.answer()
+
+
+@router.callback_query(
+    F.data.startswith("favorite:")
+)
+async def toggle_favorite(
+    callback: CallbackQuery,
+) -> None:
+    if callback.data is None:
+        return
+
+    _, book_id_text, chapter_text, verse_text = (
+        callback.data.split(":")
+    )
+
+    book_id = int(book_id_text)
+    chapter = int(chapter_text)
+    verse = int(verse_text)
+
+    user_id = callback.from_user.id
+
+    bible_service = create_bible_service()
+
+    is_favorite = bible_service.is_favorite(
+        user_id=user_id,
+        book_id=book_id,
+        chapter=chapter,
+        verse=verse,
+    )
+
+    if is_favorite:
+        bible_service.remove_favorite(
+            user_id=user_id,
+            book_id=book_id,
             chapter=chapter,
             verse=verse,
         )
 
-        if verse_content is None:
-            await callback.answer(
-                "Համարը չգտա։",
-                show_alert=True,
+        new_state = False
+
+        notification = (
+            "💔 Համարը հեռացվեց սիրելիներից"
+        )
+
+    else:
+        bible_service.add_favorite(
+            user_id=user_id,
+            book_id=book_id,
+            chapter=chapter,
+            verse=verse,
+        )
+
+        new_state = True
+
+        notification = (
+            "❤️ Համարը պահպանվեց"
+        )
+
+    if callback.message is not None:
+        await callback.message.edit_reply_markup(
+            reply_markup=verse_keyboard(
+                book_id=book_id,
+                chapter=chapter,
+                verse=verse,
+                is_favorite=new_state,
             )
-            return
+        )
 
-        display_book_name = get_display_book_name(book_id)
-
-        if callback.message is not None:
-            await callback.message.answer(
-                text=(
-                    f"📖 {display_book_name} "
-                    f"{chapter}:{verse}\n\n"
-                    f"{verse_content}"
-                ),
-                reply_markup=verse_keyboard(
-                    book_id=book_id,
-                    chapter=chapter,
-                    verse=verse,
-                ),
-            )
-
-        await callback.answer()
+    await callback.answer(notification)
