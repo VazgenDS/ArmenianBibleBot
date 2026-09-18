@@ -172,3 +172,90 @@ class BibleService:
             }
             for row in rows
         ]
+
+    def save_note(
+        self,
+        user_id: int,
+        book_id: int,
+        chapter: int,
+        verse: int,
+        note: str,
+    ) -> None:
+        self.repository.save_note(
+            user_id=user_id,
+            book_id=book_id,
+            chapter=chapter,
+            verse=verse,
+            note=note,
+        )
+
+
+    def get_note(
+        self,
+        user_id: int,
+        book_id: int,
+        chapter: int,
+        verse: int,
+    ) -> str | None:
+        return self.repository.get_note(
+            user_id=user_id,
+            book_id=book_id,
+            chapter=chapter,
+            verse=verse,
+        )
+
+    def delete_note(
+        self,
+        user_id: int,
+        book_id: int,
+        chapter: int,
+        verse: int,
+    ) -> bool:
+        return self.repository.delete_note(
+            user_id=user_id,
+            book_id=book_id,
+            chapter=chapter,
+            verse=verse,
+        )
+
+
+    def has_note(
+        self,
+        user_id: int,
+        book_id: int,
+        chapter: int,
+        verse: int,
+    ) -> bool:
+        return (
+            self.repository.get_note(
+                user_id=user_id,
+                book_id=book_id,
+                chapter=chapter,
+                verse=verse,
+            )
+            is not None
+        )
+
+    def get_notes(
+        self,
+        user_id: int,
+        limit: int = 10,
+        offset: int = 0,
+    ) -> list[dict]:
+        rows = self.repository.get_notes(
+            user_id=user_id,
+            limit=limit,
+            offset=offset,
+        )
+
+        return [
+            {
+                "book_id": row["book_id"],
+                "book_name": row["book_name"],
+                "chapter": row["chapter"],
+                "verse": row["verse"],
+                "note": row["note"],
+                "updated_at": row["updated_at"],
+            }
+            for row in rows
+        ]

@@ -150,6 +150,21 @@ class BibleRepository:
                 )
                 """
             )
+
+            connection.execute(
+                """
+                CREATE TABLE IF NOT EXISTS notes (
+                    id INTEGER PRIMARY KEY AUTOINCREMENT,
+                    user_id INTEGER NOT NULL,
+                    book_id INTEGER NOT NULL,
+                    chapter INTEGER NOT NULL,
+                    verse INTEGER NOT NULL,
+                    note TEXT NOT NULL,
+                    updated_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP,
+                    UNIQUE(user_id, book_id, chapter, verse)
+                )
+                """
+            )
             connection.commit()
 
     def save_chapter(
@@ -563,7 +578,139 @@ class BibleRepository:
                 f"✅ Search index-ը պատրաստ է։ "
                 f"{verses_count} համար ինդեքսավորվեց։"
             )         
+    def save_note(
+        self,
+        user_id: int,
+        book_id: int,
+        chapter: int,
+        verse: int,
+        note: str,
+    ) -> None:
+        with self._get_connection() as connection:
+            connection.execute(
+                """
+                INSERT INTO notes (
+                    user_id,
+                    book_id,
+                    chapter,
+                    verse,
+                    note
+                )
+                VALUES (?, ?, ?, ?, ?)
+                ON CONFLICT(
+                    user_id,
+                    book_id,
+                    chapter,
+                    verse
+                )
+                DO UPDATE SET
+                    note = excluded.note,
+                    updated_at = CURRENT_TIMESTAMP
+                """,
+                (
+                    user_id,
+                    book_id,
+                    chapter,
+                    verse,
+                    note,
+                ),
+            )
 
+        connection.commit()
+
+    def get_note(
+        self,
+        user_id: int,
+        book_id: int,
+        chapter: int,
+        verse: int,
+    ) -> str | None:
+        with self._get_connection() as connection:
+            result = connection.execute(
+                """
+                SELECT note
+                FROM notes
+                WHERE user_id = ?
+                AND book_id = ?
+                AND chapter = ?
+                AND verse = ?
+                LIMIT 1
+                """,
+                (
+                    user_id,
+                    book_id,
+                    chapter,
+                    verse,
+                ),
+            ).fetchone()
+
+        if result is None:
+            return None
+
+        return result["note"]
+    
+    def delete_note(
+        self,
+        user_id: int,
+        book_id: int,
+        chapter: int,
+        verse: int,
+    ) -> bool:
+        with self._get_connection() as connection:
+            cursor = connection.execute(
+                """
+                DELETE FROM notes
+                WHERE user_id = ?
+                  AND book_id = ?
+                  AND chapter = ?
+                  AND verse = ?
+                """,
+                (
+                    user_id,
+                    book_id,
+                    chapter,
+                    verse,
+                ),
+            )
+
+            connection.commit()
+
+        return cursor.rowcount > 0
+
+    def get_notes(
+        self,
+        user_id: int,
+        limit: int = 10,
+        offset: int = 0,
+    ) -> list[sqlite3.Row]:
+        with self._get_connection() as connection:
+            results = connection.execute(
+                """
+                SELECT
+                    notes.book_id,
+                    verses.book_name,
+                    notes.chapter,
+                    notes.verse,
+                    notes.note,
+                    notes.updated_at
+                FROM notes
+                JOIN verses
+                    ON verses.book_id = notes.book_id
+                AND verses.chapter = notes.chapter
+                AND verses.verse = notes.verse
+                WHERE notes.user_id = ?
+                ORDER BY notes.updated_at DESC
+                LIMIT ?
+                OFFSET ?
+                """,
+                (
+                    user_id,
+                    limit,
+                    offset,
+                ),
+            ).fetchall()
+
+        return results
       
         
         

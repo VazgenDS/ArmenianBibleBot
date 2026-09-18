@@ -536,6 +536,12 @@ async def toggle_favorite(
         chapter=chapter,
         verse=verse,
     )
+    has_note = bible_service.has_note(
+        user_id=callback.from_user.id,
+        book_id=book_id,
+        chapter=chapter,
+        verse=verse,
+    )
 
     if is_favorite:
         bible_service.remove_favorite(
@@ -570,6 +576,7 @@ async def toggle_favorite(
                 chapter=chapter,
                 verse=verse,
                 is_favorite=new_state,
+                has_note=has_note,
                 share_text=share_text,
                 bot_username=bot_username,
             )

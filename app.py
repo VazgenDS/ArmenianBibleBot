@@ -33,6 +33,10 @@ async def main() -> None:
             command="favorites",
             description="❤️ Սիրելի համարներ",
         ),
+        BotCommand(
+            command="notes",
+            description="📝 Իմ նշումները",
+        ),
     ]
 )
 

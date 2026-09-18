@@ -168,6 +168,16 @@ async def handle_verse_request(message: Message) -> None:
                 verse=verse_request.verse,
             )
 
+        has_note = False
+
+        if message.from_user is not None:
+            has_note = bible_service.has_note(
+                user_id=message.from_user.id,
+                book_id=book_id,
+                chapter=verse_request.chapter,
+                verse=verse_request.verse,
+            )    
+
         share_text = (
             f"📖 {display_book_name} "
             f"{verse_request.chapter}:"
@@ -190,8 +200,9 @@ async def handle_verse_request(message: Message) -> None:
                 chapter=verse_request.chapter,
                 verse=verse_request.verse,
                 is_favorite=is_favorite,
+                has_note=has_note,
                 share_text=share_text,
-                bot_username=bot_username,
+                bot_username=bot_username, 
             ),
         )
 

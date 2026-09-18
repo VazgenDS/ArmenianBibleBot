@@ -25,6 +25,7 @@ def verse_keyboard(
     chapter: int,
     verse: int,
     is_favorite: bool = False,
+    has_note: bool = False,
     share_text: str | None = None,
     bot_username: str | None = None,
 ) -> InlineKeyboardMarkup:
@@ -57,7 +58,17 @@ def verse_keyboard(
             callback_data=(
                 f"favorite:{book_id}:{chapter}:{verse}"
             ),
-        )
+        ),
+        InlineKeyboardButton(
+            text=(
+                "📝 Իմ նշումը"
+                if has_note
+                else "📝 Նշում"
+            ),
+            callback_data=(
+                f"note:{book_id}:{chapter}:{verse}"
+            ),
+        ),
     )
 
     if share_text and bot_username:
@@ -72,7 +83,6 @@ def verse_keyboard(
         )
 
     return builder.as_markup()
-
 
 def chapter_keyboard(
     book_id: int,

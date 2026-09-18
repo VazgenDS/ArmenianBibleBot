@@ -79,7 +79,10 @@ async def search_bible(message: Message) -> None:
         query=query,
     )
 
-@router.message(Command("cancel"))
+@router.message(
+    SearchState.waiting_for_query,
+    Command("cancel"),
+)
 async def cancel_search(
     message: Message,
     state: FSMContext,
