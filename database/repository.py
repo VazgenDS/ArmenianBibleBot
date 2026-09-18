@@ -165,6 +165,50 @@ class BibleRepository:
                 )
                 """
             )
+            connection.execute(
+                """
+                CREATE TABLE IF NOT EXISTS daily_subscriptions (
+                    user_id INTEGER PRIMARY KEY,
+                    hour INTEGER NOT NULL DEFAULT 9,
+                    minute INTEGER NOT NULL DEFAULT 0,
+                    enabled INTEGER NOT NULL DEFAULT 1,
+                    created_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP
+                )
+                """
+            )
+
+            # Եթե table-ը ստեղծվել է հին տարբերակով,
+            # ավտոմատ ավելացնում ենք նոր column-ները։
+            columns = {
+                row["name"]
+                for row in connection.execute(
+                    "PRAGMA table_info(daily_subscriptions)"
+                ).fetchall()
+            }
+
+            if "hour" not in columns:
+                connection.execute(
+                    """
+                    ALTER TABLE daily_subscriptions
+                    ADD COLUMN hour INTEGER NOT NULL DEFAULT 9
+                    """
+                )
+
+            if "minute" not in columns:
+                connection.execute(
+                    """
+                    ALTER TABLE daily_subscriptions
+                    ADD COLUMN minute INTEGER NOT NULL DEFAULT 0
+                    """
+                )
+
+            if "enabled" not in columns:
+                connection.execute(
+                    """
+                    ALTER TABLE daily_subscriptions
+                    ADD COLUMN enabled INTEGER NOT NULL DEFAULT 1
+                    """
+                )
             connection.commit()
 
     def save_chapter(
@@ -742,5 +786,157 @@ class BibleRepository:
             ).fetchone()
 
         return result  
+
+    def subscribe_daily(
+        self,
+        user_id: int,
+    ) -> bool:
+        with self._get_connection() as connection:
+            existing = connection.execute(
+                """
+                SELECT enabled
+                FROM daily_subscriptions
+                WHERE user_id = ?
+                LIMIT 1
+                """,
+                (user_id,),
+            ).fetchone()
+
+            if existing is None:
+                connection.execute(
+                    """
+                    INSERT INTO daily_subscriptions (
+                        user_id,
+                        hour,
+                        minute,
+                        enabled
+                    )
+                    VALUES (?, 9, 0, 1)
+                    """,
+                    (user_id,),
+                )
+
+                connection.commit()
+                return True
+
+            if existing["enabled"] == 1:
+                return False
+
+            connection.execute(
+                """
+                UPDATE daily_subscriptions
+                SET enabled = 1
+                WHERE user_id = ?
+                """,
+                (user_id,),
+            )
+
+            connection.commit()
+
+        return True
+
+
+    def unsubscribe_daily(
+        self,
+        user_id: int,
+    ) -> bool:
+        with self._get_connection() as connection:
+            cursor = connection.execute(
+                """
+                UPDATE daily_subscriptions
+                SET enabled = 0
+                WHERE user_id = ?
+                AND enabled = 1
+                """,
+                (user_id,),
+            )
+
+            connection.commit()
+
+        return cursor.rowcount > 0
+
+
+    def set_daily_time(
+        self,
+        user_id: int,
+        hour: int,
+        minute: int,
+    ) -> None:
+        with self._get_connection() as connection:
+            connection.execute(
+                """
+                INSERT INTO daily_subscriptions (
+                    user_id,
+                    hour,
+                    minute,
+                    enabled
+                )
+                VALUES (?, ?, ?, 1)
+
+                ON CONFLICT(user_id)
+                DO UPDATE SET
+                    hour = excluded.hour,
+                    minute = excluded.minute,
+                    enabled = 1
+                """,
+                (
+                    user_id,
+                    hour,
+                    minute,
+                ),
+            )
+
+            connection.commit()
+
+    def get_daily_time(
+        self,
+        user_id: int,
+    ) -> tuple[int, int] | None:
+        with self._get_connection() as connection:
+            result = connection.execute(
+                """
+                SELECT
+                    hour,
+                    minute
+                FROM daily_subscriptions
+                WHERE user_id = ?
+                LIMIT 1
+                """,
+                (user_id,),
+            ).fetchone()
+
+        if result is None:
+            return None
+
+        return (
+            int(result["hour"]),
+            int(result["minute"]),
+        )
+
+
+    def get_daily_subscribers_for_time(
+        self,
+        hour: int,
+        minute: int,
+    ) -> list[int]:
+        with self._get_connection() as connection:
+            rows = connection.execute(
+                """
+                SELECT user_id
+                FROM daily_subscriptions
+                WHERE enabled = 1
+                AND hour = ?
+                AND minute = ?
+                """,
+                (
+                    hour,
+                    minute,
+                ),
+            ).fetchall()
+
+        return [
+            int(row["user_id"])
+            for row in rows
+        ]
         
         

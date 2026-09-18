@@ -294,3 +294,56 @@ class BibleService:
             "verse": row["verse"],
             "text": row["text"],
         }
+
+    def subscribe_daily(
+        self,
+        user_id: int,
+    ) -> bool:
+        return self.repository.subscribe_daily(
+            user_id=user_id,
+        )
+
+
+    def unsubscribe_daily(
+        self,
+        user_id: int,
+    ) -> bool:
+        return self.repository.unsubscribe_daily(
+            user_id=user_id,
+        )
+
+
+    def set_daily_time(
+        self,
+        user_id: int,
+        hour: int,
+        minute: int,
+    ) -> None:
+        self.repository.set_daily_time(
+            user_id=user_id,
+            hour=hour,
+            minute=minute,
+        )
+
+
+    def get_daily_time(
+        self,
+        user_id: int,
+    ) -> tuple[int, int] | None:
+        return self.repository.get_daily_time(
+            user_id=user_id,
+        )
+
+
+    def get_daily_subscribers_for_time(
+        self,
+        hour: int,
+        minute: int,
+    ) -> list[int]:
+        return (
+            self.repository
+            .get_daily_subscribers_for_time(
+                hour=hour,
+                minute=minute,
+            )
+        )
