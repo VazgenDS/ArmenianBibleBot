@@ -7,7 +7,7 @@ from database.repository import BibleRepository
 from services.bible_service import BibleService
 
 from bot.keyboards.main_menu import main_menu_keyboard
-from bot.keyboards.verse_keyboard import search_results_keyboard
+from bot.handlers.favorites import favorites_keyboard
 
 from aiogram.fsm.context import FSMContext
 from bot.states import SearchState
@@ -95,15 +95,27 @@ async def menu_search(
 
 
 @router.callback_query(F.data == "menu:favorites")
-async def menu_favorites(callback: CallbackQuery) -> None:
+async def menu_favorites(
+    callback: CallbackQuery,
+) -> None:
     if callback.message is None:
         return
 
     bible_service = create_bible_service()
 
-    favorites = bible_service.get_favorites(
+    page_size = 10
+
+    all_favorites = bible_service.get_favorites(
         user_id=callback.from_user.id,
+        limit=page_size + 1,
+        offset=0,
     )
+
+    has_more = (
+        len(all_favorites) > page_size
+    )
+
+    favorites = all_favorites[:page_size]
 
     if not favorites:
         await callback.message.answer(
@@ -118,10 +130,14 @@ async def menu_favorites(callback: CallbackQuery) -> None:
     await callback.message.answer(
         text=(
             "❤️ <b>Սիրելի համարներ</b>\n\n"
+            f"Ցուցադրվում են "
+            f"1–{len(favorites)}։\n\n"
             "Ընտրիր համարը՝ բացելու համար։"
         ),
-        reply_markup=search_results_keyboard(
-            results=favorites,
+        reply_markup=favorites_keyboard(
+            favorites=favorites,
+            offset=0,
+            has_more=has_more,
         ),
         parse_mode="HTML",
     )

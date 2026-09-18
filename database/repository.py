@@ -493,6 +493,8 @@ class BibleRepository:
     def get_favorites(
         self,
         user_id: int,
+        limit: int = 10,
+        offset: int = 0,
     ) -> list[sqlite3.Row]:
         with self._get_connection() as connection:
             results = connection.execute(
@@ -510,11 +512,17 @@ class BibleRepository:
                 AND verses.verse = favorites.verse
                 WHERE favorites.user_id = ?
                 ORDER BY favorites.id DESC
+                LIMIT ?
+                OFFSET ?
                 """,
-                (user_id,),
+                (
+                    user_id,
+                    limit,
+                    offset,
+                ),
             ).fetchall()
 
-            return results
+        return results
 
     def rebuild_search_index(self) -> None:
         with self._get_connection() as connection:
@@ -711,6 +719,28 @@ class BibleRepository:
             ).fetchall()
 
         return results
-      
+
+    def get_verse_by_offset(
+        self,
+        offset: int,
+    ) -> sqlite3.Row | None:
+        with self._get_connection() as connection:
+            result = connection.execute(
+                """
+                SELECT
+                    book_id,
+                    book_name,
+                    chapter,
+                    verse,
+                    text
+                FROM verses
+                ORDER BY book_id, chapter, verse
+                LIMIT 1
+                OFFSET ?
+                """,
+                (offset,),
+            ).fetchone()
+
+        return result  
         
         

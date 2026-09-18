@@ -1,0 +1,95 @@
+from aiogram import Router
+from aiogram.filters import Command
+from aiogram.types import Message
+
+from config import load_config
+from database.repository import BibleRepository
+from services.bible_service import BibleService
+
+from bot.keyboards.verse_keyboard import verse_keyboard
+
+
+router = Router()
+
+
+def create_bible_service() -> BibleService:
+    config = load_config()
+
+    repository = BibleRepository(
+        database_path=config.database_path,
+    )
+
+    return BibleService(
+        repository=repository,
+    )
+
+
+@router.message(Command("daily"))
+async def show_daily_verse(
+    message: Message,
+) -> None:
+    if message.from_user is None:
+        return
+
+    bible_service = create_bible_service()
+
+    daily_verse = bible_service.get_daily_verse()
+
+    if daily_verse is None:
+        await message.answer(
+            "📖 Օրվա համարը չհաջողվեց գտնել։"
+        )
+        return
+
+    book_id = daily_verse["book_id"]
+    book_name = daily_verse["book_name"]
+    chapter = daily_verse["chapter"]
+    verse = daily_verse["verse"]
+    verse_text = daily_verse["text"]
+
+    display_book_name = (
+        book_name[:1].upper()
+        + book_name[1:]
+    )
+
+    is_favorite = bible_service.is_favorite(
+        user_id=message.from_user.id,
+        book_id=book_id,
+        chapter=chapter,
+        verse=verse,
+    )
+
+    has_note = bible_service.has_note(
+        user_id=message.from_user.id,
+        book_id=book_id,
+        chapter=chapter,
+        verse=verse,
+    )
+
+    share_text = (
+        f"📖 {display_book_name} "
+        f"{chapter}:{verse}\n\n"
+        f"{verse_text}"
+    )
+
+    bot_info = await message.bot.get_me()
+    bot_username = bot_info.username
+
+    await message.answer(
+        text=(
+            "📅 <b>Օրվա համար</b>\n\n"
+            f"📖 <b>{display_book_name} "
+            f"{chapter}:{verse}</b>\n\n"
+            f"{verse_text}"
+        ),
+        reply_markup=verse_keyboard(
+            book_id=book_id,
+            chapter=chapter,
+            verse=verse,
+            is_favorite=is_favorite,
+            has_note=has_note,
+            share_text=share_text,
+            bot_username=bot_username,
+        ),
+        parse_mode="HTML",
+    )

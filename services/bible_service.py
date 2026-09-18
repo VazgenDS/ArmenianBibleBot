@@ -1,5 +1,7 @@
 from database.repository import BibleRepository
 from services.book_names import get_book_id
+from datetime import datetime
+from zoneinfo import ZoneInfo
 
 
 class BibleService:
@@ -157,9 +159,13 @@ class BibleService:
     def get_favorites(
         self,
         user_id: int,
+        limit: int = 10,
+        offset: int = 0,
     ) -> list[dict]:
         rows = self.repository.get_favorites(
             user_id=user_id,
+            limit=limit,
+            offset=offset,
         )
 
         return [
@@ -259,3 +265,32 @@ class BibleService:
             }
             for row in rows
         ]
+
+    def get_daily_verse(self) -> dict | None:
+        total_verses = self.repository.count_verses()
+
+        if total_verses == 0:
+            return None
+
+        today = datetime.now(
+            ZoneInfo("Asia/Yerevan")
+        ).date()
+
+        verse_offset = (
+            today.toordinal() % total_verses
+        )
+
+        row = self.repository.get_verse_by_offset(
+            offset=verse_offset,
+        )
+
+        if row is None:
+            return None
+
+        return {
+            "book_id": row["book_id"],
+            "book_name": row["book_name"],
+            "chapter": row["chapter"],
+            "verse": row["verse"],
+            "text": row["text"],
+        }

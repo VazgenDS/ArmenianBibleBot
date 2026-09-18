@@ -37,6 +37,10 @@ async def main() -> None:
             command="notes",
             description="📝 Իմ նշումները",
         ),
+        BotCommand(
+            command="daily",
+            description="📅 Օրվա համարը",
+        ),
     ]
 )
 
