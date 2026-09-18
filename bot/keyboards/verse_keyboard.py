@@ -1,3 +1,5 @@
+from urllib.parse import quote
+
 from aiogram.types import (
     InlineKeyboardButton,
     InlineKeyboardMarkup,
@@ -5,11 +7,26 @@ from aiogram.types import (
 from aiogram.utils.keyboard import InlineKeyboardBuilder
 
 
+def build_share_url(
+    text: str,
+    bot_username: str,
+) -> str:
+    bot_url = f"https://t.me/{bot_username}"
+
+    return (
+        "https://t.me/share/url?"
+        f"url={quote(bot_url, safe='')}"
+        f"&text={quote(text, safe='')}"
+    )
+
+
 def verse_keyboard(
     book_id: int,
     chapter: int,
     verse: int,
     is_favorite: bool = False,
+    share_text: str | None = None,
+    bot_username: str | None = None,
 ) -> InlineKeyboardMarkup:
     builder = InlineKeyboardBuilder()
 
@@ -43,7 +60,19 @@ def verse_keyboard(
         )
     )
 
+    if share_text and bot_username:
+        builder.row(
+            InlineKeyboardButton(
+                text="📤 Կիսվել",
+                url=build_share_url(
+                    text=share_text,
+                    bot_username=bot_username,
+                ),
+            )
+        )
+
     return builder.as_markup()
+
 
 def chapter_keyboard(
     book_id: int,
@@ -58,6 +87,7 @@ def chapter_keyboard(
     )
 
     return builder.as_markup()
+
 
 def search_results_keyboard(
     results: list[dict],

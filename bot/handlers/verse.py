@@ -113,7 +113,10 @@ async def handle_verse_request(message: Message) -> None:
 
         message_parts = split_message(response_text)
 
-        for index, part in enumerate(message_parts, start=1):
+        for index, part in enumerate(
+            message_parts,
+            start=1,
+        ):
             if len(message_parts) > 1:
                 part = (
                     f"{part}\n\n"
@@ -145,19 +148,53 @@ async def handle_verse_request(message: Message) -> None:
             or verse_request.book_name
         )
 
-        book_id = get_book_id(verse_request.book_name)
+        book_id = get_book_id(
+            verse_request.book_name
+        )
+
+        if book_id is None:
+            await message.answer(
+                "Գիրքը չգտա։"
+            )
+            return
+
+        is_favorite = False
+
+        if message.from_user is not None:
+            is_favorite = bible_service.is_favorite(
+                user_id=message.from_user.id,
+                book_id=book_id,
+                chapter=verse_request.chapter,
+                verse=verse_request.verse,
+            )
+
+        share_text = (
+            f"📖 {display_book_name} "
+            f"{verse_request.chapter}:"
+            f"{verse_request.verse}\n\n"
+            f"{verse_text}"
+        )
+        
+        bot_info = await message.bot.get_me()
+        bot_username = bot_info.username    
 
         await message.answer(
-    f"📖 {display_book_name} "
-    f"{verse_request.chapter}:"
-    f"{verse_request.verse}\n\n"
-    f"{verse_text}",
-    reply_markup=verse_keyboard(
-        book_id=book_id,
-        chapter=verse_request.chapter,
-        verse=verse_request.verse,
-    ),
-)
+            text=(
+                f"📖 {display_book_name} "
+                f"{verse_request.chapter}:"
+                f"{verse_request.verse}\n\n"
+                f"{verse_text}"
+            ),
+            reply_markup=verse_keyboard(
+                book_id=book_id,
+                chapter=verse_request.chapter,
+                verse=verse_request.verse,
+                is_favorite=is_favorite,
+                share_text=share_text,
+                bot_username=bot_username,
+            ),
+        )
+
         return
 
     # 3. Ամբողջ գլուխ՝ Հովհաննես 3
@@ -191,9 +228,14 @@ async def handle_verse_request(message: Message) -> None:
             + "\n\n".join(chapter_lines)
         )
 
-        message_parts = split_message(chapter_text)
+        message_parts = split_message(
+            chapter_text
+        )
 
-        for index, part in enumerate(message_parts, start=1):
+        for index, part in enumerate(
+            message_parts,
+            start=1,
+        ):
             if len(message_parts) > 1:
                 part = (
                     f"{part}\n\n"

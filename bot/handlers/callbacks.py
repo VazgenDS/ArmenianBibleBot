@@ -49,13 +49,28 @@ def split_message(
     return parts
 
 
-def get_display_book_name(book_id: int) -> str | None:
+def get_display_book_name(
+    book_id: int,
+) -> str | None:
     book_name = BOOK_ID_TO_NAME.get(book_id)
 
     if book_name is None:
         return None
 
     return book_name[:1].upper() + book_name[1:]
+
+
+def build_share_text(
+    display_book_name: str,
+    chapter: int,
+    verse: int,
+    verse_content: str,
+) -> str:
+    return (
+        f"📖 {display_book_name} "
+        f"{chapter}:{verse}\n\n"
+        f"{verse_content}"
+    )
 
 
 async def edit_verse_message(
@@ -84,7 +99,12 @@ async def edit_verse_message(
     if verse_content is None:
         return False
 
-    display_book_name = get_display_book_name(book_id)
+    display_book_name = get_display_book_name(
+        book_id
+    )
+
+    if display_book_name is None:
+        return False
 
     is_favorite = bible_service.is_favorite(
         user_id=callback.from_user.id,
@@ -93,25 +113,35 @@ async def edit_verse_message(
         verse=verse,
     )
 
+    share_text = build_share_text(
+        display_book_name=display_book_name,
+        chapter=chapter,
+        verse=verse,
+        verse_content=verse_content,
+    )
+
+    bot_info = await callback.bot.get_me()
+    bot_username = bot_info.username
+
     if callback.message is not None:
         await callback.message.edit_text(
-            text=(
-                f"📖 {display_book_name} "
-                f"{chapter}:{verse}\n\n"
-                f"{verse_content}"
-            ),
+            text=share_text,
             reply_markup=verse_keyboard(
                 book_id=book_id,
                 chapter=chapter,
                 verse=verse,
                 is_favorite=is_favorite,
+                share_text=share_text,
+                bot_username=bot_username,
             ),
         )
 
     return True
 
 
-@router.callback_query(F.data.startswith("prev:"))
+@router.callback_query(
+    F.data.startswith("prev:")
+)
 async def show_previous_verse(
     callback: CallbackQuery,
 ) -> None:
@@ -142,9 +172,11 @@ async def show_previous_verse(
             )
             return
 
-        last_verse = bible_service.get_last_verse_number(
-            book_id=book_id,
-            chapter=previous_chapter,
+        last_verse = (
+            bible_service.get_last_verse_number(
+                book_id=book_id,
+                chapter=previous_chapter,
+            )
         )
 
         if last_verse is None:
@@ -174,7 +206,9 @@ async def show_previous_verse(
     await callback.answer()
 
 
-@router.callback_query(F.data.startswith("next:"))
+@router.callback_query(
+    F.data.startswith("next:")
+)
 async def show_next_verse(
     callback: CallbackQuery,
 ) -> None:
@@ -233,7 +267,9 @@ async def show_next_verse(
     await callback.answer()
 
 
-@router.callback_query(F.data.startswith("chapter:"))
+@router.callback_query(
+    F.data.startswith("chapter:")
+)
 async def show_chapter(
     callback: CallbackQuery,
 ) -> None:
@@ -272,7 +308,7 @@ async def show_chapter(
         return
 
     display_book_name = get_display_book_name(
-        book_id,
+        book_id
     )
 
     chapter_lines = [
@@ -286,7 +322,7 @@ async def show_chapter(
     )
 
     message_parts = split_message(
-        chapter_text_content,
+        chapter_text_content
     )
 
     if callback.message is not None:
@@ -311,7 +347,9 @@ async def show_chapter(
     await callback.answer()
 
 
-@router.callback_query(F.data.startswith("verse:"))
+@router.callback_query(
+    F.data.startswith("verse:")
+)
 async def return_to_verse(
     callback: CallbackQuery,
 ) -> None:
@@ -385,8 +423,15 @@ async def show_search_verse(
         return
 
     display_book_name = get_display_book_name(
-        book_id,
+        book_id
     )
+
+    if display_book_name is None:
+        await callback.answer(
+            "Գիրքը չգտա։",
+            show_alert=True,
+        )
+        return
 
     is_favorite = bible_service.is_favorite(
         user_id=callback.from_user.id,
@@ -395,18 +440,26 @@ async def show_search_verse(
         verse=verse,
     )
 
+    share_text = build_share_text(
+        display_book_name=display_book_name,
+        chapter=chapter,
+        verse=verse,
+        verse_content=verse_content,
+    )
+
+    bot_info = await callback.bot.get_me()
+    bot_username = bot_info.username
+
     if callback.message is not None:
         await callback.message.answer(
-            text=(
-                f"📖 {display_book_name} "
-                f"{chapter}:{verse}\n\n"
-                f"{verse_content}"
-            ),
+            text=share_text,
             reply_markup=verse_keyboard(
                 book_id=book_id,
                 chapter=chapter,
                 verse=verse,
                 is_favorite=is_favorite,
+                share_text=share_text,
+                bot_username=bot_username,
             ),
         )
 
@@ -434,6 +487,49 @@ async def toggle_favorite(
 
     bible_service = create_bible_service()
 
+    book_name = BOOK_ID_TO_NAME.get(book_id)
+
+    if book_name is None:
+        await callback.answer(
+            "Գիրքը չգտա։",
+            show_alert=True,
+        )
+        return
+
+    verse_content = bible_service.get_verse_text(
+        book_name=book_name,
+        chapter=chapter,
+        verse=verse,
+    )
+
+    if verse_content is None:
+        await callback.answer(
+            "Համարը չգտա։",
+            show_alert=True,
+        )
+        return
+
+    display_book_name = get_display_book_name(
+        book_id
+    )
+
+    if display_book_name is None:
+        await callback.answer(
+            "Գիրքը չգտա։",
+            show_alert=True,
+        )
+        return
+
+    share_text = build_share_text(
+        display_book_name=display_book_name,
+        chapter=chapter,
+        verse=verse,
+        verse_content=verse_content,
+    )
+
+    bot_info = await callback.bot.get_me()
+    bot_username = bot_info.username
+
     is_favorite = bible_service.is_favorite(
         user_id=user_id,
         book_id=book_id,
@@ -450,7 +546,6 @@ async def toggle_favorite(
         )
 
         new_state = False
-
         notification = (
             "💔 Համարը հեռացվեց սիրելիներից"
         )
@@ -464,7 +559,6 @@ async def toggle_favorite(
         )
 
         new_state = True
-
         notification = (
             "❤️ Համարը պահպանվեց"
         )
@@ -476,6 +570,8 @@ async def toggle_favorite(
                 chapter=chapter,
                 verse=verse,
                 is_favorite=new_state,
+                share_text=share_text,
+                bot_username=bot_username,
             )
         )
 
