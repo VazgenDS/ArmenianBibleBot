@@ -7,3 +7,6 @@ class SearchState(StatesGroup):
 
 class NoteState(StatesGroup):
     waiting_for_note = State()
+
+class PlanReminderState(StatesGroup):
+    waiting_for_time = State()

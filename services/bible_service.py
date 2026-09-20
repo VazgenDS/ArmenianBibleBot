@@ -347,3 +347,216 @@ class BibleService:
                 minute=minute,
             )
         )
+
+    def ensure_daily_subscription(
+        self,
+        user_id: int,
+    ) -> bool:
+        return self.repository.ensure_daily_subscription(
+            user_id=user_id,
+        )
+
+    def start_reading_plan(
+        self,
+        user_id: int,
+        plan_id: str,
+    ) -> bool:
+        return self.repository.start_reading_plan(
+            user_id=user_id,
+            plan_id=plan_id,
+        )
+
+
+    def get_reading_plan_progress(
+        self,
+        user_id: int,
+        plan_id: str,
+    ) -> dict | None:
+        row = (
+            self.repository
+            .get_reading_plan_progress(
+                user_id=user_id,
+                plan_id=plan_id,
+            )
+        )
+
+        if row is None:
+            return None
+
+        return {
+            "current_day": int(
+                row["current_day"]
+            ),
+            "completed_days": int(
+                row["completed_days"]
+            ),
+            "is_active": bool(row["is_active"]),
+            "reminder_enabled": bool(
+                row["reminder_enabled"]
+            ),
+            "reminder_hour": row["reminder_hour"],
+            "reminder_minute": row["reminder_minute"],
+            "last_reminder_date": row["last_reminder_date"],
+            "started_at": row["started_at"],
+            "updated_at": row["updated_at"],
+        }
+
+
+    def complete_reading_plan_day(
+        self,
+        user_id: int,
+        plan_id: str,
+        expected_day: int,
+    ) -> bool:
+        completed = (
+            self.repository.complete_reading_plan_day(
+                user_id=user_id,
+                plan_id=plan_id,
+                expected_day=expected_day,
+            )
+        )
+
+        if completed:
+            self.repository.record_reading_streak(
+                user_id=user_id,
+            )
+
+        return completed
+
+    def pause_reading_plan(
+        self,
+        user_id: int,
+        plan_id: str,
+    ) -> bool:
+        return self.repository.pause_reading_plan(
+            user_id=user_id,
+            plan_id=plan_id,
+        )
+
+
+    def resume_reading_plan(
+        self,
+        user_id: int,
+        plan_id: str,
+    ) -> bool:
+        return self.repository.resume_reading_plan(
+            user_id=user_id,
+            plan_id=plan_id,
+        )
+
+
+    def restart_reading_plan(
+        self,
+        user_id: int,
+        plan_id: str,
+    ) -> bool:
+        return self.repository.restart_reading_plan(
+            user_id=user_id,
+            plan_id=plan_id,
+        )
+
+    def set_reading_plan_reminder(
+        self,
+        user_id: int,
+        plan_id: str,
+        hour: int,
+        minute: int,
+    ) -> None:
+        self.repository.set_reading_plan_reminder(
+            user_id=user_id,
+            plan_id=plan_id,
+            hour=hour,
+            minute=minute,
+        )
+
+
+    def disable_reading_plan_reminder(
+        self,
+        user_id: int,
+        plan_id: str,
+    ) -> None:
+        self.repository.disable_reading_plan_reminder(
+            user_id=user_id,
+            plan_id=plan_id,
+        )
+
+
+    def get_reading_plan_reminders_for_time(
+        self,
+        hour: int,
+        minute: int,
+    ) -> list:
+        return (
+            self.repository
+            .get_reading_plan_reminders_for_time(
+                hour=hour,
+                minute=minute,
+            )
+        )
+
+
+    def mark_reading_plan_reminder_sent(
+        self,
+        user_id: int,
+        plan_id: str,
+        reminder_date: str,
+    ) -> None:
+        self.repository.mark_reading_plan_reminder_sent(
+            user_id=user_id,
+            plan_id=plan_id,
+            reminder_date=reminder_date,
+        )
+
+    def get_started_reading_plans(
+        self,
+        user_id: int,
+    ) -> list[dict]:
+        rows = (
+            self.repository.get_started_reading_plans(
+                user_id=user_id,
+            )
+        )
+
+        return [
+            {
+                "plan_id": row["plan_id"],
+                "current_day": int(
+                    row["current_day"]
+                ),
+                "completed_days": int(
+                    row["completed_days"]
+                ),
+                "is_active": bool(
+                    row["is_active"]
+                ),
+                "reminder_enabled": bool(
+                    row["reminder_enabled"]
+                ),
+                "reminder_hour": (
+                    row["reminder_hour"]
+                ),
+                "reminder_minute": (
+                    row["reminder_minute"]
+                ),
+                "started_at": row["started_at"],
+                "updated_at": row["updated_at"],
+            }
+            for row in rows
+        ]    
+
+    def record_reading_streak(
+        self,
+        user_id: int,
+    ) -> None:
+        self.repository.record_reading_streak(
+            user_id=user_id,
+        )
+
+
+    def get_reading_streak(
+        self,
+        user_id: int,
+    ) -> dict:
+        return self.repository.get_reading_streak(
+            user_id=user_id,
+        )

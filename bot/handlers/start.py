@@ -1,15 +1,15 @@
 from aiogram import F, Router
 from aiogram.filters import CommandStart
+from aiogram.fsm.context import FSMContext
 from aiogram.types import CallbackQuery, Message
 
 from config import load_config
 from database.repository import BibleRepository
 from services.bible_service import BibleService
 
-from bot.keyboards.main_menu import main_menu_keyboard
 from bot.handlers.favorites import favorites_keyboard
-
-from aiogram.fsm.context import FSMContext
+from bot.keyboards.main_menu import main_menu_keyboard
+from bot.keyboards.verse_keyboard import verse_keyboard
 from bot.states import SearchState
 
 
@@ -23,55 +23,182 @@ def create_bible_service() -> BibleService:
         database_path=config.database_path,
     )
 
-    return BibleService(repository=repository)
+    return BibleService(
+        repository=repository,
+    )
 
 
 @router.message(CommandStart())
-async def start_handler(message: Message) -> None:
+async def start_handler(
+    message: Message,
+) -> None:
+    if message.from_user is None:
+        return
+
+    bible_service = create_bible_service()
+
+    # Առաջին /start-ի ժամանակ ստեղծվում է
+    # daily subscription-ը:
+    #
+    # Առաջին անգամ -> True
+    # Հետագա անգամներ -> False
+    is_first_start = (
+        bible_service.ensure_daily_subscription(
+            user_id=message.from_user.id,
+        )
+    )
+
+    # Հիմնական /start հաղորդագրությունը
+    # ցուցադրվում է ամեն անգամ:
     await message.answer(
-        """
-📖 <b>Բարի գալուստ Հայերեն Աստվածաշնչի բոտ</b> 👋
+        text=(
+            "📖 <b>Բարի գալուստ Հայերեն "
+            "Աստվածաշնչի բոտ</b> 👋\n\n"
 
-Այս բոտի միջոցով կարող ես կարդալ, որոնել և ուսումնասիրել Աստվածաշունչը անմիջապես Telegram-ում։
+            "Այստեղ կարող եք կարդալ, որոնել և "
+            "ուսումնասիրել Աստվածաշունչը անմիջապես "
+            "Telegram-ում։\n\n"
 
-<b>📚 Հիմնական հնարավորություններ</b>
+            "<b>📚 Հիմնական հնարավորություններ</b>\n\n"
 
-🔎 <b>Գտնել համար</b>
-<code>Հովհաննես 3:16</code>
+            "🔎 <b>Գտնել համար</b>\n"
+            "<code>Հովհաննես 3:16</code>\n\n"
 
-📖 <b>Բացել ամբողջ գլուխը</b>
-<code>Հովհաննես 3</code>
+            "📖 <b>Բացել ամբողջ գլուխը</b>\n"
+            "<code>Հովհաննես 3</code>\n\n"
 
-📚 <b>Բացել համարների միջակայք</b>
-<code>Հովհաննես 3:16-18</code>
+            "📚 <b>Բացել համարների միջակայք</b>\n"
+            "<code>Հովհաննես 3:16-18</code>\n\n"
 
-🔍 <b>Որոնել բառերով</b>
-<code>/search սեր</code>
+            "🔍 <b>Որոնել բառերով</b>\n"
+            "<code>/search սեր</code>\n"
+            "<code>/search սեր հավատ</code>\n\n"
 
-Կարող ես որոնել նաև մի քանի բառով՝
-<code>/search սեր հավատ</code>
+            "❤️ <b>Սիրելի համարներ</b>\n"
+            "Պահպանեք Ձեզ համար կարևոր համարները "
+            "և վերադարձեք դրանց ցանկացած պահի։\n\n"
 
-❤️ <b>Սիրելի համարներ</b>
-Կարող ես պահպանել քեզ համար կարևոր համարները և ցանկացած պահի վերադառնալ դրանց։
+            "📝 <b>Անձնական նշումներ</b>\n"
+            "Կարող եք յուրաքանչյուր համարի համար "
+            "պահպանել Ձեր անձնական նշումը։\n\n"
 
-🧭 Յուրաքանչյուր համարից կարող ես անցնել նախորդ կամ հաջորդ համարին և բացել ամբողջ գլուխը։
+            "📅 <b>Օրվա համար</b>\n"
+            "Ամեն օր կարող եք ստանալ ընտրված "
+            "աստվածաշնչյան համար։\n\n"
 
-<b>Շուտով</b> ✨
-📝 Անձնական նշումներ
-📅 Օրվա համար
-📚 Ընթերցման պլաններ
-📤 Համարով կիսվել
+            "📚 <b>Ընթերցման պլաններ</b>\n"
+            "Ընտրեք ընթերցման պլան, հետևեք "
+            "առաջընթացին և պահպանեք ընթերցման "
+            "շարունակականությունը։\n\n"
 
-━━━━━━━━━━━━━━
+            "📤 <b>Կիսվել համարով</b>\n"
+            "Յուրաքանչյուր համար կարող եք հեշտությամբ "
+            "կիսվել Telegram-ի միջոցով։\n\n"
 
-Ընտրիր ներքևի տարբերակներից մեկը 👇
-        """,
+            "🧭 Համար կարդալիս կարող եք անցնել "
+            "նախորդ կամ հաջորդ համարին և բացել "
+            "ամբողջ գլուխը։\n\n"
+
+            "━━━━━━━━━━━━━━\n\n"
+
+            "Ընտրեք ներքևի տարբերակներից մեկը 👇"
+        ),
         parse_mode="HTML",
         reply_markup=main_menu_keyboard(),
     )
 
+    # Եթե սա առաջին /start-ը չէ,
+    # daily onboarding այլևս չենք ուղարկում:
+    if not is_first_start:
+        return
 
-@router.callback_query(F.data == "menu:search")
+    # -------------------------------------------------
+    # Միայն առաջին /start-ի ժամանակ
+    # -------------------------------------------------
+
+    daily_verse = bible_service.get_daily_verse()
+
+    if daily_verse is not None:
+        book_id = daily_verse["book_id"]
+        book_name = daily_verse["book_name"]
+        chapter = daily_verse["chapter"]
+        verse = daily_verse["verse"]
+        verse_text = daily_verse["text"]
+
+        display_book_name = (
+            book_name[:1].upper()
+            + book_name[1:]
+        )
+
+        is_favorite = bible_service.is_favorite(
+            user_id=message.from_user.id,
+            book_id=book_id,
+            chapter=chapter,
+            verse=verse,
+        )
+
+        has_note = bible_service.has_note(
+            user_id=message.from_user.id,
+            book_id=book_id,
+            chapter=chapter,
+            verse=verse,
+        )
+
+        share_text = (
+            f"📖 {display_book_name} "
+            f"{chapter}:{verse}\n\n"
+            f"{verse_text}"
+        )
+
+        bot_info = await message.bot.get_me()
+        bot_username = bot_info.username
+
+        await message.answer(
+            text=(
+                "📅 <b>Այսօրվա համարը</b>\n\n"
+                f"📖 <b>{display_book_name} "
+                f"{chapter}:{verse}</b>\n\n"
+                f"{verse_text}"
+            ),
+            reply_markup=verse_keyboard(
+                book_id=book_id,
+                chapter=chapter,
+                verse=verse,
+                is_favorite=is_favorite,
+                has_note=has_note,
+                share_text=share_text,
+                bot_username=bot_username,
+            ),
+            parse_mode="HTML",
+        )
+
+    # Daily notification-ի մասին տեղեկացնում ենք
+    # նույնպես միայն առաջին անգամ:
+    await message.answer(
+        text=(
+            "🔔 <b>Օրվա համարը միացված է</b>\n\n"
+            "Այսուհետ ամեն օր ժամը "
+            "<b>09:00</b>-ին կստանաք "
+            "Օրվա համարը։\n"
+            "📍 Երևանի ժամով։\n\n"
+
+            "⏰ Եթե ցանկանում եք փոխել ժամը, "
+            "գրեք օրինակ՝\n\n"
+
+            "<code>/daily_time 07:30</code>\n"
+            "կամ\n"
+            "<code>/daily_time 21:00</code>\n\n"
+
+            "🔕 Եթե ցանկանում եք անջատել՝\n"
+            "<code>/daily_off</code>"
+        ),
+        parse_mode="HTML",
+    )
+
+
+@router.callback_query(
+    F.data == "menu:search"
+)
 async def menu_search(
     callback: CallbackQuery,
     state: FSMContext,
@@ -82,19 +209,27 @@ async def menu_search(
 
     if callback.message is not None:
         await callback.message.answer(
-            "🔍 <b>Ի՞նչ ես ուզում որոնել։</b>\n\n"
-            "Ուղղակի գրիր բառը կամ բառերը, օրինակ՝\n\n"
-            "<code>սեր</code>\n"
-            "<code>սեր հավատ</code>\n"
-            "<code>Աստված սեր է</code>\n\n"
-            "❌ Չեղարկելու համար գրիր /cancel",
+            text=(
+                "🔍 <b>Ի՞նչ եք ցանկանում որոնել։</b>\n\n"
+
+                "Պարզապես գրեք բառը կամ բառերը, օրինակ՝\n\n"
+
+                "<code>սեր</code>\n"
+                "<code>սեր հավատ</code>\n"
+                "<code>Աստված սեր է</code>\n\n"
+
+                "❌ Չեղարկելու համար գրեք "
+                "<code>/cancel</code>"
+            ),
             parse_mode="HTML",
         )
 
     await callback.answer()
 
 
-@router.callback_query(F.data == "menu:favorites")
+@router.callback_query(
+    F.data == "menu:favorites"
+)
 async def menu_favorites(
     callback: CallbackQuery,
 ) -> None:
@@ -119,9 +254,11 @@ async def menu_favorites(
 
     if not favorites:
         await callback.message.answer(
-            "❤️ Դեռ սիրելի համարներ չունես։\n\n"
-            "Բացիր որևէ համար և սեղմիր "
-            "«❤️ Պահպանել» կոճակը։"
+            text=(
+                "❤️ Դեռ սիրելի համարներ չունեք։\n\n"
+                "Բացեք որևէ համար և սեղմեք "
+                "«❤️ Պահպանել» կոճակը։"
+            )
         )
 
         await callback.answer()
@@ -132,7 +269,7 @@ async def menu_favorites(
             "❤️ <b>Սիրելի համարներ</b>\n\n"
             f"Ցուցադրվում են "
             f"1–{len(favorites)}։\n\n"
-            "Ընտրիր համարը՝ բացելու համար։"
+            "Ընտրեք համարը՝ բացելու համար։"
         ),
         reply_markup=favorites_keyboard(
             favorites=favorites,
@@ -145,36 +282,75 @@ async def menu_favorites(
     await callback.answer()
 
 
-@router.callback_query(F.data == "menu:help")
-async def menu_help(callback: CallbackQuery) -> None:
+@router.callback_query(
+    F.data == "menu:help"
+)
+async def menu_help(
+    callback: CallbackQuery,
+) -> None:
     if callback.message is not None:
         await callback.message.answer(
-            """
-📖 <b>Ինչպես օգտագործել բոտը</b>
+            text=(
+                "📖 <b>Ինչպես օգտագործել բոտը</b>\n\n"
 
-<b>Մեկ համար</b>
-<code>Հովհաննես 3:16</code>
+                "<b>🔎 Մեկ համար</b>\n"
+                "<code>Հովհաննես 3:16</code>\n\n"
 
-<b>Մի քանի համար</b>
-<code>Հովհաննես 3:16-18</code>
+                "<b>📚 Մի քանի համար</b>\n"
+                "<code>Հովհաննես 3:16-18</code>\n\n"
 
-<b>Ամբողջ գլուխ</b>
-<code>Հովհաննես 3</code>
+                "<b>📖 Ամբողջ գլուխ</b>\n"
+                "<code>Հովհաննես 3</code>\n\n"
 
-<b>Բառով որոնում</b>
-<code>/search սեր</code>
+                "<b>🔍 Բառով որոնում</b>\n"
+                "<code>/search սեր</code>\n\n"
 
-<b>Մի քանի բառով որոնում</b>
-<code>/search Աստված սեր</code>
+                "<b>🔍 Մի քանի բառով որոնում</b>\n"
+                "<code>/search Աստված սեր</code>\n\n"
 
-❤️ Համարը սիրելիներում պահելու համար բացիր այն և սեղմիր <b>❤️ Պահպանել</b>։
+                "❤️ <b>Սիրելի համարներ</b>\n"
+                "Բացեք համարը և սեղմեք "
+                "<b>❤️ Պահպանել</b>։\n\n"
 
-Որոնման համակարգը հասկանում է նաև բառաձևերը և դասական/նոր ուղղագրության տարբերությունները։
-            """,
+                "📝 <b>Անձնական նշումներ</b>\n"
+                "Բացեք համարը և սեղմեք նշումների "
+                "կոճակը։ Ձեր բոլոր նշումները կարող եք "
+                "տեսնել նաև՝\n"
+                "<code>/notes</code>\n\n"
+
+                "📅 <b>Օրվա համար</b>\n"
+                "Այսօրվա համարը տեսնելու համար՝\n"
+                "<code>/daily</code>\n\n"
+
+                "🔔 Օրվա համարի հիշեցումը միացնելու համար՝\n"
+                "<code>/daily_on</code>\n\n"
+
+                "🔕 Անջատելու համար՝\n"
+                "<code>/daily_off</code>\n\n"
+
+                "⏰ Ժամը փոխելու համար, օրինակ՝\n"
+                "<code>/daily_time 21:00</code>\n\n"
+
+                "📚 <b>Ընթերցման պլաններ</b>\n"
+                "Պլանները բացելու համար՝\n"
+                "<code>/plans</code>\n\n"
+
+                "Ընթերցման պլաններում կարող եք հետևել "
+                "Ձեր առաջընթացին, դադարեցնել կամ "
+                "վերսկսել պլանը, տեսնել օրերի պատմությունը "
+                "և միացնել հիշեցումներ։\n\n"
+
+                "🔥 Ընթերցման շարունակականությունը "
+                "նույնպես հաշվարկվում է ավտոմատ։\n\n"
+
+                "📤 Յուրաքանչյուր համարով կարող եք "
+                "կիսվել Telegram-ի միջոցով։\n\n"
+
+                "ℹ️ Որոնման համակարգը հասկանում է նաև "
+                "բառաձևերը և դասական/նոր ուղղագրության "
+                "որոշ տարբերությունները։"
+            ),
             parse_mode="HTML",
         )
 
     await callback.answer()
-
-    from bot.states import SearchState
-    from bot.states import SearchState

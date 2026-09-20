@@ -80,6 +80,7 @@ def note_actions_keyboard(
 
     return builder.as_markup()
 
+
 def notes_list_keyboard(
     notes: list[dict],
     offset: int = 0,
@@ -138,7 +139,8 @@ def notes_list_keyboard(
 
     return builder.as_markup()
 
-async def refresh_verse_keyboard(    
+
+async def refresh_verse_keyboard(
     callback: CallbackQuery,
     source_message_id: int,
     book_id: int,
@@ -147,7 +149,7 @@ async def refresh_verse_keyboard(
 ) -> None:
     if source_message_id == 0:
         return
-    
+
     if callback.message is None:
         return
 
@@ -212,6 +214,46 @@ async def refresh_verse_keyboard(
         pass
 
 
+async def send_notes_list(
+    message: Message,
+    user_id: int,
+) -> None:
+    bible_service = create_bible_service()
+
+    page_size = 10
+
+    all_notes = bible_service.get_notes(
+        user_id=user_id,
+        limit=page_size + 1,
+        offset=0,
+    )
+
+    has_more = len(all_notes) > page_size
+    notes = all_notes[:page_size]
+
+    if not notes:
+        await message.answer(
+            "📝 Դեռ անձնական նշումներ չունեք։\n\n"
+            "Բացեք որևէ համար և սեղմեք "
+            "«📝 Նշում» կոճակը։"
+        )
+        return
+
+    await message.answer(
+        text=(
+            "📝 <b>Իմ նշումները</b>\n\n"
+            f"Ցուցադրվում են 1–{len(notes)}։\n\n"
+            "Ընտրեք համարը՝ նշումը բացելու համար։"
+        ),
+        reply_markup=notes_list_keyboard(
+            notes=notes,
+            offset=0,
+            has_more=has_more,
+        ),
+        parse_mode="HTML",
+    )
+
+
 @router.callback_query(
     F.data.startswith("note:")
 )
@@ -253,7 +295,7 @@ async def open_note(
     if existing_note:
         await callback.message.answer(
             text=(
-                "📝 <b>Քո նշումը</b>\n\n"
+                "📝 <b>Ձեր նշումը</b>\n\n"
                 f"📖 {display_book_name} "
                 f"{chapter}:{verse}\n\n"
                 f"{existing_note}"
@@ -287,7 +329,7 @@ async def open_note(
         f"📝 <b>Նոր նշում</b>\n\n"
         f"📖 {display_book_name} "
         f"{chapter}:{verse}\n\n"
-        "Գրիր քո նշումը 👇\n\n"
+        "Գրեք Ձեր նշումը 👇\n\n"
         "Չեղարկելու համար՝ /cancel",
         parse_mode="HTML",
     )
@@ -343,7 +385,7 @@ async def edit_note(
         f"✏️ <b>Խմբագրել նշումը</b>\n\n"
         f"📖 {display_book_name} "
         f"{chapter}:{verse}\n\n"
-        "Գրիր նոր տարբերակը 👇\n\n"
+        "Գրեք նոր տարբերակը 👇\n\n"
         "Չեղարկելու համար՝ /cancel",
         parse_mode="HTML",
     )
@@ -447,7 +489,7 @@ async def save_note(
 
     if not note_text:
         await message.answer(
-            "Գրիր նշման տեքստը։"
+            "Գրեք նշման տեքստը։"
         )
         return
 
@@ -548,6 +590,7 @@ async def save_note(
                 except Exception:
                     pass
 
+
 @router.message(Command("notes"))
 async def show_notes(
     message: Message,
@@ -555,40 +598,28 @@ async def show_notes(
     if message.from_user is None:
         return
 
-    bible_service = create_bible_service()
-
-    page_size = 10
-
-    all_notes = bible_service.get_notes(
+    await send_notes_list(
+        message=message,
         user_id=message.from_user.id,
-        limit=page_size + 1,
-        offset=0,
     )
 
-    has_more = len(all_notes) > page_size
-    notes = all_notes[:page_size]
 
-    if not notes:
-        await message.answer(
-            "📝 Դեռ անձնական նշումներ չունես։\n\n"
-            "Բացիր որևէ համար և սեղմիր "
-            "«📝 Նշում» կոճակը։"
-        )
+@router.callback_query(
+    F.data == "menu:notes"
+)
+async def menu_notes(
+    callback: CallbackQuery,
+) -> None:
+    if callback.message is None:
         return
 
-    await message.answer(
-        text=(
-            "📝 <b>Իմ նշումները</b>\n\n"
-            f"Ցուցադրվում են 1–{len(notes)}։\n\n"
-            "Ընտրիր համարը՝ նշումը բացելու համար։"
-        ),
-        reply_markup=notes_list_keyboard(
-            notes=notes,
-            offset=0,
-            has_more=has_more,
-        ),
-        parse_mode="HTML",
+    await send_notes_list(
+        message=callback.message,
+        user_id=callback.from_user.id,
     )
+
+    await callback.answer()
+
 
 @router.callback_query(
     F.data.startswith("notes_page:")
@@ -644,7 +675,7 @@ async def show_notes_page(
             "📝 <b>Իմ նշումները</b>\n\n"
             f"Ցուցադրվում են "
             f"{first_number}–{last_number}։\n\n"
-            "Ընտրիր համարը՝ "
+            "Ընտրեք համարը՝ "
             "նշումը բացելու համար։"
         ),
         reply_markup=notes_list_keyboard(
@@ -656,6 +687,7 @@ async def show_notes_page(
     )
 
     await callback.answer()
+
 
 @router.callback_query(
     F.data.startswith("notes_view:")
@@ -702,7 +734,7 @@ async def view_note_from_list(
 
     await callback.message.answer(
         text=(
-            "📝 <b>Քո նշումը</b>\n\n"
+            "📝 <b>Ձեր նշումը</b>\n\n"
             f"📖 {display_book_name} "
             f"{chapter}:{verse}\n\n"
             f"{note}"
@@ -717,4 +749,3 @@ async def view_note_from_list(
     )
 
     await callback.answer()
-                

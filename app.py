@@ -12,6 +12,9 @@ from database.repository import BibleRepository
 from services.daily_scheduler import (
     send_daily_verse_to_subscribers,
 )
+from services.reading_plan_scheduler import (
+    send_reading_plan_reminders,
+)
 
 
 async def main() -> None:
@@ -65,6 +68,10 @@ async def main() -> None:
                 command="daily_time",
                 description="⏰ Ընտրել օրվա համարի ժամը",
             ),
+            BotCommand(
+                command="plans",
+                description="📚 Ընթերցման պլաններ",
+            ),
         ]
     )
 
@@ -85,6 +92,17 @@ async def main() -> None:
         max_instances=1,
     )
 
+    scheduler.add_job(
+        send_reading_plan_reminders,
+        trigger="cron",
+        minute="*",
+        second=0,
+        args=[bot],
+        id="reading_plan_reminders",
+        replace_existing=True,
+        coalesce=True,
+        max_instances=1,
+    )
     scheduler.start()
 
     # Dispatcher

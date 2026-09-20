@@ -10,6 +10,12 @@ from bot.handlers.daily import router as daily_router
 from bot.handlers.daily_subscription import (
     router as daily_subscription_router,
 )
+from bot.handlers.plans import (
+    router as plans_router,
+)
+from bot.handlers.plan_reminders import (
+    router as plan_reminders_router,
+)
 
 
 def register_handlers(
@@ -23,6 +29,12 @@ def register_handlers(
     dispatcher.include_router(daily_router)
     dispatcher.include_router(
         daily_subscription_router
+    )
+    dispatcher.include_router(
+        plans_router
+    )
+    dispatcher.include_router(
+        plan_reminders_router
     )
 
     # Սա միշտ վերջում

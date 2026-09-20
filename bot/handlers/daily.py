@@ -1,6 +1,6 @@
-from aiogram import Router
+from aiogram import F, Router
 from aiogram.filters import Command
-from aiogram.types import Message
+from aiogram.types import CallbackQuery, Message
 
 from config import load_config
 from database.repository import BibleRepository
@@ -24,13 +24,10 @@ def create_bible_service() -> BibleService:
     )
 
 
-@router.message(Command("daily"))
-async def show_daily_verse(
+async def send_daily_verse(
     message: Message,
+    user_id: int,
 ) -> None:
-    if message.from_user is None:
-        return
-
     bible_service = create_bible_service()
 
     daily_verse = bible_service.get_daily_verse()
@@ -53,14 +50,14 @@ async def show_daily_verse(
     )
 
     is_favorite = bible_service.is_favorite(
-        user_id=message.from_user.id,
+        user_id=user_id,
         book_id=book_id,
         chapter=chapter,
         verse=verse,
     )
 
     has_note = bible_service.has_note(
-        user_id=message.from_user.id,
+        user_id=user_id,
         book_id=book_id,
         chapter=chapter,
         verse=verse,
@@ -93,3 +90,33 @@ async def show_daily_verse(
         ),
         parse_mode="HTML",
     )
+
+
+@router.message(Command("daily"))
+async def show_daily_verse(
+    message: Message,
+) -> None:
+    if message.from_user is None:
+        return
+
+    await send_daily_verse(
+        message=message,
+        user_id=message.from_user.id,
+    )
+
+
+@router.callback_query(
+    F.data == "menu:daily"
+)
+async def menu_daily(
+    callback: CallbackQuery,
+) -> None:
+    if callback.message is None:
+        return
+
+    await send_daily_verse(
+        message=callback.message,
+        user_id=callback.from_user.id,
+    )
+
+    await callback.answer()
