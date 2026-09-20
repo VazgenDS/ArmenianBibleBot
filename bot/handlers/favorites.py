@@ -116,8 +116,8 @@ async def show_favorites(
 
     if not favorites:
         await message.answer(
-            "❤️ Դեռ սիրելի համարներ չունես։\n\n"
-            "Բացիր որևէ համար և սեղմիր "
+            "❤️ Դեռ սիրելի համարներ չունեք։\n\n"
+            "Բացեք որևէ համար և սեղմեք "
             "«❤️ Պահպանել» կոճակը։"
         )
         return
@@ -127,7 +127,7 @@ async def show_favorites(
             "❤️ <b>Սիրելի համարներ</b>\n\n"
             f"Ցուցադրվում են "
             f"1–{len(favorites)}։\n\n"
-            "Ընտրիր համարը՝ բացելու համար։"
+            "Ընտրեք համարը՝ բացելու համար։"
         ),
         reply_markup=favorites_keyboard(
             favorites=favorites,
@@ -197,7 +197,7 @@ async def show_favorites_page(
             "❤️ <b>Սիրելի համարներ</b>\n\n"
             f"Ցուցադրվում են "
             f"{first_number}–{last_number}։\n\n"
-            "Ընտրիր համարը՝ բացելու համար։"
+            "Ընտրեք համարը՝ բացելու համար։"
         ),
         reply_markup=favorites_keyboard(
             favorites=favorites,

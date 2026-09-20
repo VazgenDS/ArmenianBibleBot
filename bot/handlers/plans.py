@@ -51,7 +51,7 @@ def get_plans_menu_text(
         f"<b>{streak['current_streak']} օր</b>\n"
         f"🏆 Լավագույն արդյունք՝ "
         f"<b>{streak['best_streak']} օր</b>\n\n"
-        "Ընտրիր բաժինը 👇"
+        "Ընտրեք բաժինը 👇"
     )
 
 
@@ -509,7 +509,7 @@ async def show_current_plan_day(
 
     if progress is None:
         await callback.answer(
-            "Սկզբում սկսիր պլանը։",
+            "Սկզբում սկսեք պլանը։",
             show_alert=True,
         )
         return
@@ -525,7 +525,7 @@ async def show_current_plan_day(
         await callback.message.edit_text(
             text=(
                 f"🎉 <b>{plan['title']}</b>\n\n"
-                "Դու ավարտել ես այս "
+                "Դուք ավարտել ես այս "
                 "ընթերցման պլանը։\n\n"
                 f"✅ {total_days}/{total_days} օր\n"
                 "██████████ 100%"
@@ -568,7 +568,7 @@ async def show_current_plan_day(
             "<b>Այսօր կարդա՝</b>\n\n"
             + "\n".join(reading_lines)
             + "\n\n"
-            "Սեղմիր գլխի վրա՝ "
+            "Սեղմեք գլխի վրա՝ "
             "կարդալու համար 👇"
         ),
         reply_markup=plan_day_keyboard(
@@ -746,7 +746,7 @@ async def start_plan(
             text=(
                 "🔔 <b>Կցանկանա՞ս, որ ամեն օր "
                 "հիշեցնեմ շարունակել այս պլանը։</b>\n\n"
-                "Հիշեցումը կմիանա միայն քո "
+                "Հիշեցումը կմիանա միայն Ձեր "
                 "համաձայնությունից հետո։"
             ),
             reply_markup=(
@@ -872,7 +872,7 @@ async def complete_plan_day(
             text=(
                 f"🎉 <b>{plan['title']}</b>\n\n"
                 "Շնորհավորում եմ։ "
-                "Դու ավարտեցիր ամբողջ պլանը։\n\n"
+                "Դուք ավարտեցիր ամբողջ պլանը։\n\n"
                 f"✅ {total_days}/{total_days} օր\n"
                 "██████████ 100%\n\n"
                 f"{streak_text}"
@@ -1017,7 +1017,7 @@ async def pause_plan(
                 text=(
                     f"<b>{plan['title']}</b>\n\n"
                     "⏸ Պլանը դադարեցված է։\n\n"
-                    "Քո առաջընթացը պահպանված է։"
+                    "Ձեր առաջընթացը պահպանված է։"
                 ),
                 reply_markup=plan_intro_keyboard(
                     plan_id=plan_id,
@@ -1106,7 +1106,7 @@ async def restart_plan_question(
         text=(
             "⚠️ <b>Սկսե՞լ պլանը սկզբից</b>\n\n"
             f"{plan['title']}\n\n"
-            "Քո ներկայիս առաջընթացը կզրոյացվի։"
+            "Ձեր ներկայիս առաջընթացը կզրոյացվի։"
         ),
         reply_markup=restart_confirmation_keyboard(
             plan_id
@@ -1181,7 +1181,7 @@ async def show_all_plans(
     await callback.message.edit_text(
         text=(
             "📚 <b>Բոլոր պլանները</b>\n\n"
-            "Ընտրիր ընթերցման պլանը 👇"
+            "Ընտրեք ընթերցման պլանը 👇"
         ),
         reply_markup=all_plans_keyboard(),
         parse_mode="HTML",
@@ -1253,7 +1253,7 @@ async def show_my_plans(
             text=(
                 "▶️ <b>Իմ պլանները</b>\n\n"
                 "Այս պահին ակտիվ ընթերցման "
-                "պլան չունես։"
+                "պլան չունեք։"
             ),
             reply_markup=builder.as_markup(),
             parse_mode="HTML",
@@ -1322,7 +1322,7 @@ async def show_plan_history(
 
     if progress is None:
         await callback.answer(
-            "Այս պլանը դեռ չես սկսել։",
+            "Այս պլանը դեռ չեք սկսել։",
             show_alert=True,
         )
         return
@@ -1548,7 +1548,7 @@ async def show_completed_plans(
             text=(
                 "🏆 <b>Ավարտված պլանները</b>\n\n"
                 "Դեռ ոչ մի ընթերցման պլան "
-                "ամբողջությամբ չես ավարտել։"
+                "ամբողջությամբ չեք ավարտել։"
             ),
             reply_markup=builder.as_markup(),
             parse_mode="HTML",
@@ -1560,9 +1560,9 @@ async def show_completed_plans(
     await callback.message.edit_text(
         text=(
             "🏆 <b>Ավարտված պլանները</b>\n\n"
-            f"Ավարտել ես "
+            f"Ավարտել եք "
             f"<b>{len(completed_plans)}</b> պլան։ 🎉\n\n"
-            "Ընտրիր պլանը՝ մանրամասները "
+            "Ընտրեք պլանը՝ մանրամասները "
             "տեսնելու համար։"
         ),
         reply_markup=completed_plans_keyboard(
@@ -1631,7 +1631,7 @@ async def show_paused_plans(
         await callback.message.edit_text(
             text=(
                 "⏸ <b>Դադարեցված պլանները</b>\n\n"
-                "Դադարեցված ընթերցման պլաններ չունես։"
+                "Դադարեցված ընթերցման պլաններ չունեք։"
             ),
             reply_markup=builder.as_markup(),
             parse_mode="HTML",
@@ -1644,8 +1644,8 @@ async def show_paused_plans(
         text=(
             "⏸ <b>Դադարեցված պլանները</b>\n\n"
             "Այստեղ են այն պլանները, որոնք "
-            "դադարեցրել ես։\n\n"
-            "Ընտրիր պլանը՝ այն շարունակելու համար։"
+            "դադարեցրել եք։\n\n"
+            "Ընտրեք պլանը՝ այն շարունակելու համար։"
         ),
         reply_markup=my_plans_keyboard(
             started_plans=paused_plans,

@@ -23,10 +23,20 @@ def load_config() -> Config:
     if not bot_token:
         raise ValueError(
             "BOT_TOKEN-ը չի գտնվել։ "
-            "Ստուգիր .env ֆայլը և համոզվիր, որ այն պահպանված է։"
+            "Ստուգեք .env ֆայլը և համոզվեք, որ այն պահպանված է։"
         )
+
+    database_path_value = os.getenv(
+        "DATABASE_PATH",
+        "data/bible.db",
+    )
+
+    database_path = Path(database_path_value)
+
+    if not database_path.is_absolute():
+        database_path = BASE_DIR / database_path
 
     return Config(
         bot_token=bot_token,
-        database_path=BASE_DIR / "data" / "bible.db",
+        database_path=database_path,
     )

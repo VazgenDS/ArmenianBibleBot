@@ -66,7 +66,7 @@ async def search_bible(message: Message) -> None:
 
     if len(parts) < 2 or not parts[1].strip():
         await message.answer(
-            "Գրիր որոնման բառը։\n\n"
+            "Գրեք որոնման բառը։\n\n"
             "Օրինակ՝\n"
             "/search սեր"
         )
@@ -101,7 +101,7 @@ async def search_from_menu(
 ) -> None:
     if not message.text:
         await message.answer(
-            "Գրիր որոնման բառը։"
+            "Գրեք որոնման բառը։"
         )
         return
 

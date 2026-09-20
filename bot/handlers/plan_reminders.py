@@ -84,7 +84,7 @@ async def enable_plan_reminder(
             f"{title}\n\n"
             f"Ամեն օր ժամը <b>{time_text}</b>-ին "
             "կհիշեցնեմ շարունակել ընթերցումը։\n\n"
-            "Եթե ուզում ես, կարող ես առանձին "
+            "Եթե ցանկանում եք, կարող եք առանձին "
             "փոխել այս պլանի reminder-ի ժամը։"
         ),
         reply_markup=plan_reminder_settings_keyboard(
@@ -122,7 +122,7 @@ async def disable_plan_reminder(
     if callback.message is not None:
         await callback.message.edit_text(
             "🔕 <b>Հիշեցումն անջատված է։</b>\n\n"
-            "Պլանը կարող ես շարունակել ցանկացած ժամանակ։",
+            "Պլանը կարող եք շարունակել ցանկացած ժամանակ։",
             parse_mode="HTML",
         )
 
@@ -156,12 +156,12 @@ async def change_plan_reminder_time(
 
     if callback.message is not None:
         await callback.message.answer(
-            "⏰ <b>Գրիր հիշեցման ժամը</b>\n\n"
+            "⏰ <b>Գրեք հիշեցման ժամը</b>\n\n"
             "Օրինակ՝\n"
             "<code>07:30</code>\n"
             "<code>20:00</code>\n"
             "<code>22:15</code>\n\n"
-            "Օգտագործիր 24-ժամյա ձևաչափ։",
+            "Օգտագործեք 24-ժամյա ձևաչափ։",
             parse_mode="HTML",
         )
 
@@ -206,7 +206,7 @@ async def save_plan_reminder_time(
     if match is None:
         await message.answer(
             "❌ Ժամը սխալ ձևաչափով է։\n\n"
-            "Գրիր օրինակ՝ "
+            "Գրեք օրինակ՝ "
             "<code>20:30</code>",
             parse_mode="HTML",
         )

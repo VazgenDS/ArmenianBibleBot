@@ -55,7 +55,7 @@ async def daily_on(
             "միացված է։\n\n"
             f"⏰ Ժամը՝ {time_text}\n"
             "📍 Երևանի ժամով։\n\n"
-            "Ժամը փոխելու համար գրիր, օրինակ՝\n"
+            "Ժամը փոխելու համար գրեք, օրինակ՝\n"
             "/daily_time 21:30"
         )
 
@@ -85,8 +85,8 @@ async def daily_off(
         await message.answer(
             "🔕 Օրվա համարի ավտոմատ ուղարկումն "
             "անջատվեց։\n\n"
-            "Քո ընտրած ժամը պահպանվել է։ "
-            "/daily_on հրամանով կարող ես "
+            "Ձեր ընտրած ժամը պահպանվել է։ "
+            "/daily_on հրամանով կարող եք "
             "նորից միացնել։"
         )
 
@@ -113,7 +113,7 @@ async def daily_time(
 
     if len(parts) < 2:
         await message.answer(
-            "⏰ Գրիր ժամը այս ձևով՝\n\n"
+            "⏰ Գրեք ժամը այս ձևով՝\n\n"
             "<code>/daily_time 07:30</code>\n"
             "<code>/daily_time 21:00</code>",
             parse_mode="HTML",
@@ -130,7 +130,7 @@ async def daily_time(
     if match is None:
         await message.answer(
             "❌ Ժամի ձևաչափը սխալ է։\n\n"
-            "Օգտագործիր 24-ժամյա ձևաչափ՝\n"
+            "Օգտագործեք 24-ժամյա ձևաչափ՝\n"
             "<code>/daily_time 07:30</code>\n"
             "<code>/daily_time 21:15</code>",
             parse_mode="HTML",

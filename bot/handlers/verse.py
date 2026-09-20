@@ -69,7 +69,7 @@ async def handle_verse_request(message: Message) -> None:
         if range_request.start_verse > range_request.end_verse:
             await message.answer(
                 "Համարների միջակայքը սխալ է։\n\n"
-                "Գրիր օրինակ՝ Հովհաննես 3:16-18"
+                "Գրեք օրինակ՝ Հովհաննես 3:16-18"
             )
             return
 
@@ -89,7 +89,7 @@ async def handle_verse_request(message: Message) -> None:
         if len(verses) != expected_count:
             await message.answer(
                 "Այդ միջակայքը ամբողջությամբ չգտա։\n\n"
-                "Ստուգիր գլուխը և համարները։"
+                "Ստուգեք գլուխը և համարները։"
             )
             return
 
@@ -259,7 +259,7 @@ async def handle_verse_request(message: Message) -> None:
 
     await message.answer(
         "Չհասկացա հասցեն։\n\n"
-        "Գրիր օրինակ՝\n"
+        "Գրեք օրինակ՝\n"
         "Հովհաննես 3:16\n"
         "Հովհաննես 3:16-18\n"
         "Հովհաննես 3"

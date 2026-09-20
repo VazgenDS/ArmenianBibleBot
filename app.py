@@ -66,7 +66,7 @@ async def main() -> None:
             ),
             BotCommand(
                 command="daily_time",
-                description="⏰ Ընտրել օրվա համարի ժամը",
+                description="⏰ Փոխել օրվա համարի ժամը",
             ),
             BotCommand(
                 command="plans",
@@ -112,7 +112,7 @@ async def main() -> None:
 
     print(
         "BibleBot-ը աշխատում է։ "
-        "Կանգնեցնելու համար սեղմիր Ctrl+C։"
+        "Կանգնեցնելու համար սեղմեք Ctrl+C։"
     )
 
     print(

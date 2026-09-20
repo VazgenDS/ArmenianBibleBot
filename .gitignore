@@ -1,34 +1,39 @@
-# Virtual environment
-.venv/
-
-# Secret environment variables
+# Secrets
 .env
 
-# Python cache
+# Virtual environments
+.venv/
+venv/
+
+# Python cache / test cache
 __pycache__/
 *.py[cod]
+.pytest_cache/
+.mypy_cache/
 
-# SQLite temporary files
-*.db-journal
-*.db-shm
-*.db-wal
+# IDE / editor
+.vscode/
+.vs/
+.idea/
 
 # Logs
 logs/
 *.log
 
-# VS Code
-.vscode/
-
-# Operating system files
+# OS files
 .DS_Store
 Thumbs.db
 
-# Temporary test files
-chapter.html
-# Generated data
-data/*.db
-data/*.json
+# SQLite runtime files
+*.db-journal
+*.db-shm
+*.db-wal
 
-# Temporary files
+# Local Bible database and generated crawler state
+data/*.db
+data/discovered_books.json
+data/books_with_chapters.json
+data/import_progress.json
+
+# Temporary import/test artifact
 chapter.html
