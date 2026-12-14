@@ -1,6 +1,7 @@
 from aiogram import Router
 from aiogram.types import Message
 
+from bot.chapter_messages import send_chapter, split_message
 from config import load_config
 from database.repository import BibleRepository
 from services.bible_service import BibleService
@@ -29,30 +30,6 @@ def create_bible_service() -> BibleService:
     )
 
     return BibleService(repository=repository)
-
-
-def split_message(
-    text: str,
-    max_length: int = 4000,
-) -> list[str]:
-    parts: list[str] = []
-    current_part = ""
-
-    for line in text.splitlines():
-        candidate = f"{current_part}\n{line}".strip()
-
-        if len(candidate) <= max_length:
-            current_part = candidate
-        else:
-            if current_part:
-                parts.append(current_part)
-
-            current_part = line
-
-    if current_part:
-        parts.append(current_part)
-
-    return parts
 
 
 @router.message()
@@ -107,22 +84,11 @@ async def handle_verse_request(message: Message) -> None:
             f"📖 {display_book_name} "
             f"{range_request.chapter}:"
             f"{range_request.start_verse}-"
-            f"{range_request.end_verse}\n\n"
-            + "\n\n".join(verse_lines)
+            f"{range_request.end_verse}\n"
+            + "\n".join(verse_lines)
         )
 
-        message_parts = split_message(response_text)
-
-        for index, part in enumerate(
-            message_parts,
-            start=1,
-        ):
-            if len(message_parts) > 1:
-                part = (
-                    f"{part}\n\n"
-                    f"Մաս {index}/{len(message_parts)}"
-                )
-
+        for part in split_message(response_text):
             await message.answer(part)
 
         return
@@ -212,49 +178,11 @@ async def handle_verse_request(message: Message) -> None:
     chapter_request = parse_chapter(message.text)
 
     if chapter_request is not None:
-        verses = bible_service.get_chapter(
-            book_name=chapter_request.book_name,
-            chapter=chapter_request.chapter,
-        )
-
-        if not verses:
-            await message.answer(
-                "Այդ գլուխը չգտա տվյալների բազայում։"
-            )
-            return
-
-        display_book_name = (
-            get_canonical_book_name(chapter_request.book_name)
-            or chapter_request.book_name
-        )
-
-        chapter_lines = [
-            f"{item['verse']}. {item['text']}"
-            for item in verses
-        ]
-
-        chapter_text = (
-            f"📖 {display_book_name} "
-            f"{chapter_request.chapter}\n\n"
-            + "\n\n".join(chapter_lines)
-        )
-
-        message_parts = split_message(
-            chapter_text
-        )
-
-        for index, part in enumerate(
-            message_parts,
-            start=1,
+        book_id = get_book_id(chapter_request.book_name)
+        if book_id is None or not await send_chapter(
+            message, bible_service, book_id, chapter_request.chapter,
         ):
-            if len(message_parts) > 1:
-                part = (
-                    f"{part}\n\n"
-                    f"Մաս {index}/{len(message_parts)}"
-                )
-
-            await message.answer(part)
-
+            await message.answer("Այդ գլուխը չգտա տվյալների բազայում։")
         return
 
     await message.answer(

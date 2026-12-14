@@ -1,5 +1,7 @@
 from aiogram import F, Router
-from aiogram.types import CallbackQuery
+from aiogram.types import CallbackQuery, Message
+
+from bot.chapter_messages import send_chapter
 
 from config import load_config
 from database.repository import BibleRepository
@@ -7,7 +9,7 @@ from services.bible_service import BibleService
 from services.book_names import BOOK_ID_TO_NAME
 
 from bot.keyboards.verse_keyboard import (
-    chapter_keyboard,
+    ChapterNavigation,
     verse_keyboard,
 )
 
@@ -23,30 +25,6 @@ def create_bible_service() -> BibleService:
     )
 
     return BibleService(repository=repository)
-
-
-def split_message(
-    text: str,
-    max_length: int = 4000,
-) -> list[str]:
-    parts: list[str] = []
-    current_part = ""
-
-    for line in text.splitlines():
-        candidate = f"{current_part}\n{line}".strip()
-
-        if len(candidate) <= max_length:
-            current_part = candidate
-        else:
-            if current_part:
-                parts.append(current_part)
-
-            current_part = line
-
-    if current_part:
-        parts.append(current_part)
-
-    return parts
 
 
 def get_display_book_name(
@@ -270,79 +248,45 @@ async def show_next_verse(
 @router.callback_query(
     F.data.startswith("chapter:")
 )
-async def show_chapter(
-    callback: CallbackQuery,
-) -> None:
-    if callback.data is None:
+async def show_chapter(callback: CallbackQuery) -> None:
+    message = callback.message
+    if callback.data is None or not isinstance(message, Message):
+        await callback.answer()
         return
 
-    _, book_id_text, chapter_text, verse_text = (
-        callback.data.split(":")
-    )
-
+    _, book_id_text, chapter_text, verse_text = callback.data.split(":")
     book_id = int(book_id_text)
     chapter = int(chapter_text)
     verse = int(verse_text)
 
-    bible_service = create_bible_service()
-
-    book_name = BOOK_ID_TO_NAME.get(book_id)
-
-    if book_name is None:
-        await callback.answer(
-            "Գիրքը չգտա։",
-            show_alert=True,
-        )
+    if book_id not in BOOK_ID_TO_NAME:
+        await callback.answer("Գիրքը չգտա։", show_alert=True)
         return
 
-    verses = bible_service.get_chapter(
-        book_name=book_name,
-        chapter=chapter,
-    )
-
-    if not verses:
-        await callback.answer(
-            "Գլուխը չգտա։",
-            show_alert=True,
-        )
+    if not await send_chapter(
+        message, create_bible_service(), book_id, chapter, return_verse=verse,
+    ):
+        await callback.answer("Գլուխը չգտա։", show_alert=True)
         return
 
-    display_book_name = get_display_book_name(
-        book_id
-    )
+    await callback.answer()
 
-    chapter_lines = [
-        f"{item['verse']}. {item['text']}"
-        for item in verses
-    ]
 
-    chapter_text_content = (
-        f"📖 {display_book_name} {chapter}\n\n"
-        + "\n\n".join(chapter_lines)
-    )
+@router.callback_query(ChapterNavigation.filter())
+async def show_adjacent_chapter(
+    callback: CallbackQuery,
+    callback_data: ChapterNavigation,
+) -> None:
+    message = callback.message
+    if not isinstance(message, Message):
+        await callback.answer()
+        return
 
-    message_parts = split_message(
-        chapter_text_content
-    )
-
-    if callback.message is not None:
-        await callback.message.edit_text(
-            text=message_parts[0],
-            reply_markup=chapter_keyboard(
-                book_id=book_id,
-                chapter=chapter,
-                verse=verse,
-            ),
-        )
-
-        for index, part in enumerate(
-            message_parts[1:],
-            start=2,
-        ):
-            await callback.message.answer(
-                f"{part}\n\n"
-                f"Մաս {index}/{len(message_parts)}"
-            )
+    if not await send_chapter(
+        message, create_bible_service(), callback_data.book_id, callback_data.chapter,
+    ):
+        await callback.answer("Գլուխը չգտա։", show_alert=True)
+        return
 
     await callback.answer()
 

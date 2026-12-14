@@ -1,5 +1,6 @@
 from urllib.parse import quote
 
+from aiogram.filters.callback_data import CallbackData
 from aiogram.types import (
     InlineKeyboardButton,
     InlineKeyboardMarkup,
@@ -84,18 +85,42 @@ def verse_keyboard(
 
     return builder.as_markup()
 
+class ChapterNavigation(CallbackData, prefix="chapter_nav"):
+    book_id: int
+    chapter: int
+
+
 def chapter_keyboard(
     book_id: int,
     chapter: int,
-    verse: int,
-) -> InlineKeyboardMarkup:
+    *,
+    has_previous: bool,
+    has_next: bool,
+    return_verse: int | None = None,
+) -> InlineKeyboardMarkup | None:
+    navigation = []
+    if has_previous:
+        navigation.append(InlineKeyboardButton(
+            text="⬅️ Նախորդ գլուխ",
+            callback_data=ChapterNavigation(book_id=book_id, chapter=chapter - 1).pack(),
+        ))
+    if has_next:
+        navigation.append(InlineKeyboardButton(
+            text="Հաջորդ գլուխ ➡️",
+            callback_data=ChapterNavigation(book_id=book_id, chapter=chapter + 1).pack(),
+        ))
+
+    if not navigation and return_verse is None:
+        return None
+
     builder = InlineKeyboardBuilder()
-
-    builder.button(
-        text="🔙 Վերադառնալ համարին",
-        callback_data=f"verse:{book_id}:{chapter}:{verse}",
-    )
-
+    if navigation:
+        builder.row(*navigation)
+    if return_verse is not None:
+        builder.row(InlineKeyboardButton(
+            text="🔙 Վերադառնալ համարին",
+            callback_data=f"verse:{book_id}:{chapter}:{return_verse}",
+        ))
     return builder.as_markup()
 
 
