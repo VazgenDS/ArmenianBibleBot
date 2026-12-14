@@ -1,5 +1,7 @@
+import re
+
 from aiogram import F, Router
-from aiogram.filters import CommandStart
+from aiogram.filters import CommandObject, CommandStart
 from aiogram.fsm.context import FSMContext
 from aiogram.types import CallbackQuery, Message
 
@@ -7,6 +9,7 @@ from config import load_config
 from database.repository import BibleRepository
 from services.bible_service import BibleService
 
+from bot.chapter_messages import send_chapter
 from bot.handlers.favorites import favorites_keyboard
 from bot.keyboards.main_menu import main_menu_keyboard
 from bot.keyboards.verse_keyboard import verse_keyboard
@@ -31,6 +34,7 @@ def create_bible_service() -> BibleService:
 @router.message(CommandStart())
 async def start_handler(
     message: Message,
+    command: CommandObject,
 ) -> None:
     if message.from_user is None:
         return
@@ -48,73 +52,83 @@ async def start_handler(
         )
     )
 
+    chapter_link = re.fullmatch(r"chapter_([0-9]{1,2})_([0-9]{1,3})", command.args or "")
+
     # Հիմնական /start հաղորդագրությունը
     # ցուցադրվում է ամեն անգամ:
-    await message.answer(
-        text=(
-            "📖 <b>Բարի գալուստ Հայերեն "
-            "Աստվածաշնչի բոտ</b> 👋\n\n"
+    if chapter_link is None or is_first_start:
+        await message.answer(
+            text=(
+                "📖 <b>Բարի գալուստ Հայերեն "
+                "Աստվածաշնչի բոտ</b> 👋\n\n"
 
-            "Այստեղ կարող եք կարդալ, որոնել և "
-            "ուսումնասիրել Աստվածաշունչը անմիջապես "
-            "Telegram-ում։\n\n"
+                "Այստեղ կարող եք կարդալ, որոնել և "
+                "ուսումնասիրել Աստվածաշունչը անմիջապես "
+                "Telegram-ում։\n\n"
 
-            "<b>📚 Հիմնական հնարավորություններ</b>\n\n"
+                "<b>📚 Հիմնական հնարավորություններ</b>\n\n"
 
-            "🔎 <b>Գտնել համար</b>\n"
-            "<code>Հովհաննես 3:16</code>\n\n"
+                "🔎 <b>Գտնել համար</b>\n"
+                "<code>Հովհաննես 3:16</code>\n\n"
 
-            "📖 <b>Բացել ամբողջ գլուխը</b>\n"
-            "<code>Հովհաննես 3</code>\n\n"
+                "📖 <b>Բացել ամբողջ գլուխը</b>\n"
+                "<code>Հովհաննես 3</code>\n\n"
 
-            "📚 <b>Բացել համարների միջակայք</b>\n"
-            "<code>Հովհաննես 3:16-18</code>\n\n"
+                "📚 <b>Բացել համարների միջակայք</b>\n"
+                "<code>Հովհաննես 3:16-18</code>\n\n"
 
-            "🔍 <b>Որոնել բառերով</b>\n"
-            "<code>/search սեր</code>\n"
-            "<code>/search սեր հավատ</code>\n\n"
+                "🔍 <b>Որոնել բառերով</b>\n"
+                "<code>/search սեր</code>\n"
+                "<code>/search սեր հավատ</code>\n\n"
 
-            "❤️ <b>Սիրելի համարներ</b>\n"
-            "Պահպանեք Ձեզ համար կարևոր համարները "
-            "և վերադարձեք դրանց ցանկացած պահի։\n\n"
+                "❤️ <b>Սիրելի համարներ</b>\n"
+                "Պահպանեք Ձեզ համար կարևոր համարները "
+                "և վերադարձեք դրանց ցանկացած պահի։\n\n"
 
-            "📝 <b>Անձնական նշումներ</b>\n"
-            "Կարող եք յուրաքանչյուր համարի համար "
-            "պահպանել Ձեր անձնական նշումը։\n\n"
+                "📝 <b>Անձնական նշումներ</b>\n"
+                "Կարող եք յուրաքանչյուր համարի համար "
+                "պահպանել Ձեր անձնական նշումը։\n\n"
 
-            "📅 <b>Օրվա համար</b>\n"
-            "Ամեն օր կարող եք ստանալ ընտրված "
-            "աստվածաշնչյան համար։\n\n"
+                "📅 <b>Օրվա համար</b>\n"
+                "Ամեն օր կարող եք ստանալ ընտրված "
+                "աստվածաշնչյան համար։\n\n"
 
-            "📚 <b>Ընթերցման պլաններ</b>\n"
-            "Ընտրեք ընթերցման պլան, հետևեք "
-            "առաջընթացին և պահպանեք ընթերցման "
-            "շարունակականությունը։\n\n"
+                "📚 <b>Ընթերցման պլաններ</b>\n"
+                "Ընտրեք ընթերցման պլան, հետևեք "
+                "առաջընթացին և պահպանեք ընթերցման "
+                "շարունակականությունը։\n\n"
 
-            "📤 <b>Կիսվել համարով</b>\n"
-            "Յուրաքանչյուր համար կարող եք հեշտությամբ "
-            "կիսվել Telegram-ի միջոցով։\n\n"
+                "📤 <b>Կիսվել համարով</b>\n"
+                "Յուրաքանչյուր համար կարող եք հեշտությամբ "
+                "կիսվել Telegram-ի միջոցով։\n\n"
 
-            "🧭 Համար կարդալիս կարող եք անցնել "
-            "նախորդ կամ հաջորդ համարին և բացել "
-            "ամբողջ գլուխը։\n\n"
+                "🧭 Համար կարդալիս կարող եք անցնել "
+                "նախորդ կամ հաջորդ համարին և բացել "
+                "ամբողջ գլուխը։\n\n"
 
-            "━━━━━━━━━━━━━━\n\n"
+                "━━━━━━━━━━━━━━\n\n"
 
-            "Ընտրեք ներքևի տարբերակներից մեկը 👇"
-        ),
-        parse_mode="HTML",
-        reply_markup=main_menu_keyboard(),
-    )
+                "Ընտրեք ներքևի տարբերակներից մեկը 👇"
+            ),
+            parse_mode="HTML",
+            reply_markup=main_menu_keyboard(),
+        )
 
-    # Եթե սա առաջին /start-ը չէ,
-    # daily onboarding այլևս չենք ուղարկում:
-    if not is_first_start:
+    if is_first_start:
+        await send_first_start_onboarding(message, bible_service)
+
+    if chapter_link is not None:
+        book_id, chapter = map(int, chapter_link.groups())
+        if not await send_chapter(message, bible_service, book_id, chapter):
+            await message.answer("Գլուխը չգտա։")
+
+
+async def send_first_start_onboarding(
+    message: Message,
+    bible_service: BibleService,
+) -> None:
+    if message.from_user is None:
         return
-
-    # -------------------------------------------------
-    # Միայն առաջին /start-ի ժամանակ
-    # -------------------------------------------------
 
     daily_verse = bible_service.get_daily_verse()
 

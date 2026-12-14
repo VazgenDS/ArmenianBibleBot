@@ -1,3 +1,4 @@
+from collections.abc import Sequence
 from urllib.parse import quote
 
 from aiogram.filters.callback_data import CallbackData
@@ -11,8 +12,12 @@ from aiogram.utils.keyboard import InlineKeyboardBuilder
 def build_share_url(
     text: str,
     bot_username: str,
+    *,
+    start_payload: str | None = None,
 ) -> str:
     bot_url = f"https://t.me/{bot_username}"
+    if start_payload is not None:
+        bot_url += f"?start={quote(start_payload, safe='')}"
 
     return (
         "https://t.me/share/url?"
@@ -90,37 +95,47 @@ class ChapterNavigation(CallbackData, prefix="chapter_nav"):
     chapter: int
 
 
+class ChapterViewNavigation(CallbackData, prefix="chapter_view"):
+    book_id: int
+    source_chapter: int
+    chapter: int
+
+
 def chapter_keyboard(
     book_id: int,
     chapter: int,
     *,
     has_previous: bool,
     has_next: bool,
-    return_verse: int | None = None,
-) -> InlineKeyboardMarkup | None:
+    return_to: Sequence[int] | None,
+    share_url: str,
+) -> InlineKeyboardMarkup:
     navigation = []
     if has_previous:
         navigation.append(InlineKeyboardButton(
             text="⬅️ Նախորդ գլուխ",
-            callback_data=ChapterNavigation(book_id=book_id, chapter=chapter - 1).pack(),
+            callback_data=ChapterViewNavigation(
+                book_id=book_id, source_chapter=chapter, chapter=chapter - 1,
+            ).pack(),
         ))
     if has_next:
         navigation.append(InlineKeyboardButton(
             text="Հաջորդ գլուխ ➡️",
-            callback_data=ChapterNavigation(book_id=book_id, chapter=chapter + 1).pack(),
+            callback_data=ChapterViewNavigation(
+                book_id=book_id, source_chapter=chapter, chapter=chapter + 1,
+            ).pack(),
         ))
-
-    if not navigation and return_verse is None:
-        return None
 
     builder = InlineKeyboardBuilder()
     if navigation:
         builder.row(*navigation)
-    if return_verse is not None:
+    if return_to is not None:
+        origin_chapter, origin_verse = return_to
         builder.row(InlineKeyboardButton(
             text="🔙 Վերադառնալ համարին",
-            callback_data=f"verse:{book_id}:{chapter}:{return_verse}",
+            callback_data=f"verse:{book_id}:{origin_chapter}:{origin_verse}",
         ))
+    builder.row(InlineKeyboardButton(text="📤 Կիսվել", url=share_url))
     return builder.as_markup()
 
 

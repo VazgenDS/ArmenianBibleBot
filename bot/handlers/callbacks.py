@@ -1,7 +1,7 @@
 from aiogram import F, Router
 from aiogram.types import CallbackQuery, Message
 
-from bot.chapter_messages import send_chapter
+from bot.chapter_messages import navigate_chapter, send_chapter
 
 from config import load_config
 from database.repository import BibleRepository
@@ -10,6 +10,7 @@ from services.book_names import BOOK_ID_TO_NAME
 
 from bot.keyboards.verse_keyboard import (
     ChapterNavigation,
+    ChapterViewNavigation,
     verse_keyboard,
 )
 
@@ -273,19 +274,20 @@ async def show_chapter(callback: CallbackQuery) -> None:
 
 
 @router.callback_query(ChapterNavigation.filter())
+async def show_legacy_chapter_navigation(callback: CallbackQuery) -> None:
+    await callback.answer("Նորից բացեք գլուխը՝ ընթերցումը շարունակելու համար։", show_alert=True)
+
+
+@router.callback_query(ChapterViewNavigation.filter())
 async def show_adjacent_chapter(
     callback: CallbackQuery,
-    callback_data: ChapterNavigation,
+    callback_data: ChapterViewNavigation,
 ) -> None:
     message = callback.message
-    if not isinstance(message, Message):
-        await callback.answer()
-        return
-
-    if not await send_chapter(
-        message, create_bible_service(), callback_data.book_id, callback_data.chapter,
+    if not isinstance(message, Message) or not await navigate_chapter(
+        message, create_bible_service(), callback_data,
     ):
-        await callback.answer("Գլուխը չգտա։", show_alert=True)
+        await callback.answer("Նորից բացեք գլուխը՝ ընթերցումը շարունակելու համար։", show_alert=True)
         return
 
     await callback.answer()

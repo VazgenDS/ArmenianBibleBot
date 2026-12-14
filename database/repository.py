@@ -1,4 +1,6 @@
+import json
 import sqlite3
+from contextlib import closing
 from pathlib import Path
 import re
 import simplemma
@@ -290,7 +292,53 @@ class BibleRepository:
                 )
                 """
             ) 
+            connection.execute(
+                """
+                CREATE TABLE IF NOT EXISTS chapter_views (
+                    chat_id INTEGER NOT NULL,
+                    message_id INTEGER NOT NULL,
+                    view TEXT NOT NULL,
+                    updated_at TIMESTAMP NOT NULL DEFAULT CURRENT_TIMESTAMP,
+                    PRIMARY KEY (chat_id, message_id)
+                )
+                """
+            )
             connection.commit()
+
+    def get_chapter_view(self, chat_id: int, message_id: int) -> dict | None:
+        with closing(self._get_connection()) as connection:
+            row = connection.execute(
+                "SELECT view FROM chapter_views WHERE chat_id = ? AND message_id = ?",
+                (chat_id, message_id),
+            ).fetchone()
+        return json.loads(row["view"]) if row else None
+
+    def save_chapter_view(
+        self,
+        chat_id: int,
+        message_id: int,
+        view: dict,
+        previous_message_id: int | None = None,
+    ) -> None:
+        with closing(self._get_connection()) as connection, connection:
+            connection.execute(
+                "DELETE FROM chapter_views WHERE updated_at < datetime('now', '-7 days')"
+            )
+            if previous_message_id is not None and previous_message_id != message_id:
+                connection.execute(
+                    "DELETE FROM chapter_views WHERE chat_id = ? AND message_id = ?",
+                    (chat_id, previous_message_id),
+                )
+            connection.execute(
+                """
+                INSERT INTO chapter_views (chat_id, message_id, view)
+                VALUES (?, ?, ?)
+                ON CONFLICT(chat_id, message_id) DO UPDATE SET
+                    view = excluded.view,
+                    updated_at = CURRENT_TIMESTAMP
+                """,
+                (chat_id, message_id, json.dumps(view)),
+            )
 
     def save_chapter(
         self,
