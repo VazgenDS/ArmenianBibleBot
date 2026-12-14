@@ -1,5 +1,6 @@
 from database.repository import BibleRepository
 from services.book_names import get_book_id
+from services.daily_verse_pool import daily_verse_reference
 from datetime import datetime
 from zoneinfo import ZoneInfo
 
@@ -267,22 +268,9 @@ class BibleService:
         ]
 
     def get_daily_verse(self) -> dict | None:
-        total_verses = self.repository.count_verses()
-
-        if total_verses == 0:
-            return None
-
-        today = datetime.now(
-            ZoneInfo("Asia/Yerevan")
-        ).date()
-
-        verse_offset = (
-            today.toordinal() % total_verses
-        )
-
-        row = self.repository.get_verse_by_offset(
-            offset=verse_offset,
-        )
+        today = datetime.now(ZoneInfo("Asia/Yerevan")).date()
+        book_id, chapter, verse = daily_verse_reference(today)
+        row = self.repository.get_verse(book_id, chapter, verse)
 
         if row is None:
             return None
