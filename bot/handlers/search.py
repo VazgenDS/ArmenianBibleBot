@@ -1,5 +1,5 @@
 from aiogram import F, Router
-from aiogram.filters import Command
+from aiogram.filters import Command, CommandObject
 from aiogram.fsm.context import FSMContext
 from aiogram.types import CallbackQuery, Message
 
@@ -57,27 +57,42 @@ async def send_search_results(
     )
 
 
-@router.message(Command("search"))
-async def search_bible(message: Message) -> None:
-    if message.text is None:
-        return
+async def prompt_for_search(message: Message, state: FSMContext) -> None:
+    await state.clear()
+    await state.set_state(SearchState.waiting_for_query)
+    await message.answer(
+        text=(
+            "🔍 <b>Ի՞նչ եք ցանկանում որոնել։</b>\n\n"
 
-    parts = message.text.split(maxsplit=1)
+            "Պարզապես գրեք բառը կամ բառերը, օրինակ՝\n\n"
 
-    if len(parts) < 2 or not parts[1].strip():
-        await message.answer(
-            "Գրեք որոնման բառը։\n\n"
-            "Օրինակ՝\n"
-            "/search սեր"
-        )
-        return
+            "<code>սեր</code>\n"
+            "<code>սեր հավատ</code>\n"
+            "<code>Աստված սեր է</code>\n\n"
 
-    query = parts[1].strip()
-
-    await send_search_results(
-        message=message,
-        query=query,
+            "❌ Չեղարկելու համար գրեք "
+            "<code>/cancel</code>"
+        ),
+        parse_mode="HTML",
     )
+
+
+@router.message(Command("search"))
+async def search_bible(
+    message: Message,
+    command: CommandObject,
+    state: FSMContext,
+) -> None:
+    query = (command.args or "").strip()
+    if not query:
+        await prompt_for_search(message, state)
+        return
+
+    if await state.get_state() == SearchState.waiting_for_query.state:
+        await state.clear()
+
+    await send_search_results(message, query)
+
 
 @router.message(
     SearchState.waiting_for_query,
@@ -94,26 +109,22 @@ async def cancel_search(
     )
 
 
-@router.message(SearchState.waiting_for_query)
-async def search_from_menu(
+@router.message(SearchState.waiting_for_query, ~F.text | ~F.text.regexp(r"^\s*/"))
+async def receive_search_query(
     message: Message,
     state: FSMContext,
 ) -> None:
-    if not message.text:
+    query = (message.text or "").strip()
+    if not query:
         await message.answer(
             "Գրեք որոնման բառը։"
         )
         return
 
-    query = message.text.strip()
-
     await state.clear()
+    await send_search_results(message, query)
 
-    await send_search_results(
-        message=message,
-        query=query,
-    )    
-    
+
 def extract_search_query(text: str | None) -> str | None:
     if not text:
         return None

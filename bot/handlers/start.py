@@ -11,9 +11,9 @@ from services.bible_service import BibleService
 
 from bot.chapter_messages import send_chapter
 from bot.handlers.favorites import favorites_keyboard
+from bot.handlers.search import prompt_for_search
 from bot.keyboards.main_menu import main_menu_keyboard
 from bot.keyboards.verse_keyboard import verse_keyboard
-from bot.states import SearchState
 
 
 router = Router()
@@ -217,26 +217,8 @@ async def menu_search(
     callback: CallbackQuery,
     state: FSMContext,
 ) -> None:
-    await state.set_state(
-        SearchState.waiting_for_query
-    )
-
-    if callback.message is not None:
-        await callback.message.answer(
-            text=(
-                "🔍 <b>Ի՞նչ եք ցանկանում որոնել։</b>\n\n"
-
-                "Պարզապես գրեք բառը կամ բառերը, օրինակ՝\n\n"
-
-                "<code>սեր</code>\n"
-                "<code>սեր հավատ</code>\n"
-                "<code>Աստված սեր է</code>\n\n"
-
-                "❌ Չեղարկելու համար գրեք "
-                "<code>/cancel</code>"
-            ),
-            parse_mode="HTML",
-        )
+    if isinstance(callback.message, Message):
+        await prompt_for_search(callback.message, state)
 
     await callback.answer()
 
