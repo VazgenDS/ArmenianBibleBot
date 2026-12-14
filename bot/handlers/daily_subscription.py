@@ -1,10 +1,12 @@
 import re
 from unicodedata import normalize
 
-from aiogram import Router
-from aiogram.filters import Command
+from aiogram import F, Router
+from aiogram.filters import Command, CommandObject
+from aiogram.fsm.context import FSMContext
 from aiogram.types import Message
 
+from bot.states import DailyTimeState
 from config import load_config
 from database.repository import BibleRepository
 from services.bible_service import BibleService
@@ -77,6 +79,7 @@ async def daily_on(
 @router.message(Command("daily_off"))
 async def daily_off(
     message: Message,
+    state: FSMContext,
 ) -> None:
     if message.from_user is None:
         return
@@ -86,6 +89,8 @@ async def daily_off(
     removed = bible_service.unsubscribe_daily(
         user_id=message.from_user.id,
     )
+    if await state.get_state() == DailyTimeState.waiting_for_time.state:
+        await state.clear()
 
     if removed:
         await message.answer(
@@ -106,27 +111,46 @@ async def daily_off(
 @router.message(Command("daily_time"))
 async def daily_time(
     message: Message,
+    command: CommandObject,
+    state: FSMContext,
 ) -> None:
     if message.from_user is None:
         return
 
-    if message.text is None:
-        return
-
-    parts = message.text.split(
-        maxsplit=1,
-    )
-
-    if len(parts) < 2:
+    if command.args is None:
+        await state.clear()
+        await state.set_state(DailyTimeState.waiting_for_time)
         await message.answer(
-            "⏰ Գրեք ժամը այս ձևով՝\n\n"
-            "<code>/daily_time 07:30</code>\n"
-            "<code>/daily_time 21:00</code>",
+            "⏰ Գրեք ժամը Երևանի ժամով, օրինակ՝ <code>08:30</code>։\n\n"
+            "Չեղարկելու համար գրեք /cancel։",
             parse_mode="HTML",
         )
         return
 
-    time_text = normalize("NFKC", parts[1]).translate(TIME_TRANSLATION).strip()
+    await save_daily_time(message, state, command.args)
+
+
+@router.message(DailyTimeState.waiting_for_time, Command("cancel"))
+async def cancel_daily_time(message: Message, state: FSMContext) -> None:
+    await state.clear()
+    await message.answer("❌ Ժամի փոփոխությունը չեղարկվեց։")
+
+
+@router.message(DailyTimeState.waiting_for_time, F.text, ~F.text.regexp(r"^\s*/"))
+async def receive_daily_time(message: Message, state: FSMContext) -> None:
+    await save_daily_time(message, state, message.text or "")
+
+
+async def save_daily_time(
+    message: Message,
+    state: FSMContext,
+    supplied_time: str,
+) -> None:
+    if message.from_user is None:
+        return
+
+    waiting_for_time = await state.get_state() == DailyTimeState.waiting_for_time.state
+    time_text = normalize("NFKC", supplied_time).translate(TIME_TRANSLATION).strip()
 
     match = re.fullmatch(
         r"([01]?\d|2[0-3])\s*:\s*([0-5]\d)",
@@ -134,11 +158,12 @@ async def daily_time(
     )
 
     if match is None:
+        command_prefix = "" if waiting_for_time else "/daily_time "
         await message.answer(
             "❌ Ժամի ձևաչափը սխալ է։\n\n"
             "Օգտագործեք 24-ժամյա ձևաչափ՝\n"
-            "<code>/daily_time 07:30</code>\n"
-            "<code>/daily_time 21:15</code>",
+            f"<code>{command_prefix}07:30</code>\n"
+            f"<code>{command_prefix}21:15</code>",
             parse_mode="HTML",
         )
         return
@@ -153,6 +178,8 @@ async def daily_time(
         hour=hour,
         minute=minute,
     )
+    if waiting_for_time:
+        await state.clear()
 
     await message.answer(
         "✅ Օրվա համարի ժամը պահպանվեց։\n\n"

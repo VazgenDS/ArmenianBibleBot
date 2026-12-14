@@ -10,3 +10,7 @@ class NoteState(StatesGroup):
 
 class PlanReminderState(StatesGroup):
     waiting_for_time = State()
+
+
+class DailyTimeState(StatesGroup):
+    waiting_for_time = State()

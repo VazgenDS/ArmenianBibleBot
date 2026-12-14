@@ -23,13 +23,13 @@ def register_handlers(
 ) -> None:
     dispatcher.include_router(start_router)
     dispatcher.include_router(callbacks_router)
+    dispatcher.include_router(
+        daily_subscription_router
+    )
     dispatcher.include_router(search_router)
     dispatcher.include_router(favorites_router)
     dispatcher.include_router(notes_router)
     dispatcher.include_router(daily_router)
-    dispatcher.include_router(
-        daily_subscription_router
-    )
     dispatcher.include_router(
         plans_router
     )
