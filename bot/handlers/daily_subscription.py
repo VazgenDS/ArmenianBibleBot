@@ -1,4 +1,5 @@
 import re
+from unicodedata import normalize
 
 from aiogram import Router
 from aiogram.filters import Command
@@ -10,6 +11,11 @@ from services.bible_service import BibleService
 
 
 router = Router()
+
+# Armenian punctuation and formatting marks can enter pasted times.
+TIME_TRANSLATION = str.maketrans(
+    {"։": ":", "∶": ":", **dict.fromkeys("\u200b\u200e\u200f\ufeff")},
+)
 
 
 def create_bible_service() -> BibleService:
@@ -120,10 +126,10 @@ async def daily_time(
         )
         return
 
-    time_text = parts[1].strip()
+    time_text = normalize("NFKC", parts[1]).translate(TIME_TRANSLATION).strip()
 
     match = re.fullmatch(
-        r"([01]\d|2[0-3]):([0-5]\d)",
+        r"([01]?\d|2[0-3])\s*:\s*([0-5]\d)",
         time_text,
     )
 
